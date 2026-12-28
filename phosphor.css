@@ -107,6 +107,39 @@ a:hover, button:hover {color: var(--accent)}
 .views button {border-radius: 5px; color: var(--secondary); width: 34px; height: 32px}
 .views button[aria-pressed=true], .views button:hover {background: var(--soft); color: var(--ink)}
 .views .icon {width: 19px; height: 19px}
+/* Recessed tag selector: each chip doubles as a small status display. */
+.tag-filter {position: relative; margin-top: 18px; padding: 15px 17px 16px; border: 1px solid var(--line); border-radius: 8px; background-color: var(--soft); background-image: radial-gradient(#7c7c7c24 .7px, transparent .9px); background-size: 5px 5px; box-shadow: inset 0 1px 0 #fff9, 0 4px 14px -12px #0006}
+[data-mode=dark] .tag-filter {background-image: radial-gradient(#ffffff14 .7px, transparent .9px); box-shadow: inset 0 1px 0 #ffffff0a, 0 4px 16px -12px #0009}
+.filter-head, .filter-chips, .tag-chip {display: flex; align-items: center}
+.filter-head {flex-wrap: wrap; gap: 6px 10px; min-height: 25px}
+.filter-label {display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; font-size: 13px; font-weight: 600}
+.filter-label i {width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px #fa571d16, 0 0 7px #fa571d66}
+.filter-label small {font: 10px/1 var(--mono); letter-spacing: .09em; color: var(--secondary); margin-top: 1px}
+.filter-status {margin-left: auto; color: var(--secondary); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap}
+.tag-filter.active .filter-status {color: var(--ink); font-weight: 600}
+.filter-reset {font: 11px/1.4 var(--mono); padding: 3px 7px; border: 1px solid var(--line); border-radius: 4px; color: var(--secondary); background: var(--surface)}
+.filter-reset:hover:not(:disabled) {color: var(--accent); border-color: var(--accent)}
+.filter-reset:disabled {opacity: .32; cursor: default}
+.filter-reset:disabled:hover {color: var(--secondary)}
+.filter-chips {flex-wrap: wrap; gap: 7px; margin-top: 12px}
+.tag-chip {gap: 5px; min-height: 31px; padding: 4px 9px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--ink); font-size: 12px; font-weight: 500; line-height: 1.2; box-shadow: 0 1px 1px #0000000a}
+.tag-chip:hover:not(:disabled) {border-color: var(--accent); color: var(--ink)}
+.tag-chip .tag-hash {font: 10px/1 var(--mono); color: var(--secondary)}
+.tag-count {display: inline-grid; place-items: center; min-width: 19px; height: 17px; padding: 0 4px; margin-left: 1px; border-radius: 3px; background: var(--soft); color: var(--secondary); font: 10px/1 var(--mono); font-variant-numeric: tabular-nums}
+.tag-chip[aria-pressed=true] {background: var(--ink); border-color: var(--ink); color: var(--bg); box-shadow: inset 0 2px 3px #0003}
+.tag-chip[aria-pressed=true]:hover {color: var(--bg); border-color: var(--ink)}
+.tag-chip[aria-pressed=true] .tag-hash {color: var(--accent)}
+.tag-chip[aria-pressed=true] .tag-count {background: transparent; color: inherit; border: 1px solid currentColor; opacity: .72}
+.tag-chip:disabled, .tag-chip:disabled:hover {opacity: .36; color: var(--secondary); border-style: dashed; background: transparent; box-shadow: none; cursor: not-allowed}
+.filter-toggle {min-height: 31px; padding: 4px 9px; font-size: 11.5px; color: var(--secondary); border: 1px dashed var(--line); border-radius: 4px; background: transparent}
+.filter-toggle::after {content: '+'; margin-left: 6px; font: 12px/1 var(--mono); color: var(--accent)}
+.filter-toggle[aria-expanded=true]::after {content: '−'}
+.filter-toggle:hover {border-color: var(--secondary); color: var(--ink)}
+.entries.filtered .entry {animation: filter-in .24s cubic-bezier(.2,.7,.2,1) both}
+.filter-empty {padding: 48px 12px; text-align: center; color: var(--secondary); border-bottom: 1px solid var(--line)}
+.filter-empty b {display: block; margin-bottom: 8px; color: var(--accent); font: 11px/1.4 var(--mono); letter-spacing: .12em}
+.filter-empty p {font-size: 14px}
+@keyframes filter-in {from {opacity: 0; transform: translateY(5px)} to {opacity: 1; transform: none}}
 .entry {position: relative; gap: 23px; padding: 23px 2px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere}
 .stamp {display: grid; place-items: center; position: relative; flex-shrink: 0; width: 64px; height: 64px; border-radius: 7px; overflow: hidden; background-color: var(--soft); background-image: radial-gradient(#8a8a892e .8px, transparent 1px); background-size: 4px 4px; background-position: center; box-shadow: inset 0 0 0 1px #8881}
 .stamp svg {width: 56%; height: 54%; transition: transform .25s}
@@ -235,6 +268,14 @@ dialog input {width: 100%; font: inherit; background: transparent; color: inheri
   .journal {margin-top: 37px}
   .section-bar {gap: 10px; padding-bottom: 11px}
   .section-bar h2 {font-size: 21px}
+  .tag-filter {margin-top: 14px; padding: 11px 12px 13px; border-radius: 7px}
+  .filter-head {gap: 5px 8px}
+  .filter-label {font-size: 12.5px}
+  .filter-label small {display: none}
+  .filter-status {font-size: 11px}
+  .filter-reset {padding: 3px 6px}
+  .filter-chips {gap: 6px; margin-top: 10px}
+  .tag-chip, .filter-toggle {min-height: 30px; padding-inline: 8px}
   .kicker {font-size: 10px}
   .views {gap: 2px}
   .entry {gap: 13px; padding-block: 17px}
