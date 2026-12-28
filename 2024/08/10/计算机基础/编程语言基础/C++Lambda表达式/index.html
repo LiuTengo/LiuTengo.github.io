@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN" id="top">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>C++Lambda表达式 · Derek&#39;s Blog</title>
+  <meta name="author" content="Dingxin Liu">
+  <meta name="description" content="记录图形学、游戏开发与计算机科学的学习笔记。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="C++Lambda表达式">
+<meta property="og:url" content="https://derekliu.cc/2024/08/10/%E8%AE%A1%E7%AE%97%E6%9C%BA%E5%9F%BA%E7%A1%80/%E7%BC%96%E7%A8%8B%E8%AF%AD%E8%A8%80%E5%9F%BA%E7%A1%80/C++Lambda%E8%A1%A8%E8%BE%BE%E5%BC%8F/">
+<meta property="og:site_name" content="Derek&#39;s Blog">
+<meta property="og:description" content="记录图形学、游戏开发与计算机科学的学习笔记。">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2024-08-10T13:43:54.000Z">
+<meta property="article:modified_time" content="2026-12-28T16:10:57.375Z">
+<meta property="article:author" content="Dingxin Liu">
+<meta property="article:tag" content="计算机科学">
+<meta property="article:tag" content="编程语言基础">
+<meta property="article:tag" content="面向对象">
+<meta name="twitter:card" content="summary">
+  <link rel="canonical" href="https://derekliu.cc/2024/08/10/%E8%AE%A1%E7%AE%97%E6%9C%BA%E5%9F%BA%E7%A1%80/%E7%BC%96%E7%A8%8B%E8%AF%AD%E8%A8%80%E5%9F%BA%E7%A1%80/C++Lambda%E8%A1%A8%E8%BE%BE%E5%BC%8F/">
+  <link rel="icon" href="/d.svg" type="image/svg+xml">
+  <script>try {document.documentElement.dataset.mode = localStorage.getItem('mode') || 'light'} catch {}</script>
+  <link rel="stylesheet" href="/phosphor.css">
+  <script src="/site.js" defer></script>
+<meta name="generator" content="Hexo 7.3.0"></head>
+<body>
+  <header class="mast wrap">
+    <a class="brand" href="/"><img src="/d.svg" alt="" width="31" height="31">Derek Liu</a>
+    <nav id="menu" aria-label="主导航">
+      
+        <a href="/" >首页</a>
+      
+        <a href="/archives/" >归档</a>
+      
+        <a href="/categories/" >分类</a>
+      
+        <a href="/tags/" >标签</a>
+      
+      <a href="/file/%E4%B8%AD%E5%9B%BD%E4%BC%A0%E5%AA%92%E5%A4%A7%E5%AD%A6%E5%88%98%E9%BC%8E%E6%96%B0%E7%AE%80%E5%8E%86.pdf" target="_blank" rel="noopener">简历<svg class="icon i-arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
+    </nav>
+    <div class="tools">
+      <button id="search-open" aria-label="搜索文章" title="搜索文章 ( / )"><svg class="icon i-search" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.25"/><path d="m16 16 5 5"/></svg></button>
+      <button id="mode" aria-label="切换深浅主题" title="切换深浅主题"><svg class="icon i-moon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 13a9 9 0 1 1-10-10 7.6 7.6 0 0 0 10 10Z"/></svg><svg class="icon i-sun" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button>
+      <a class="github" href="https://github.com/LiuTengo" target="_blank" rel="noopener" aria-label="GitHub"><svg class="icon i-github" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" d="M12 .6a11.65 11.65 0 0 0-3.68 22.7c.58.1.8-.25.8-.56v-2.16c-3.24.7-3.93-1.37-3.93-1.37-.53-1.35-1.3-1.71-1.3-1.71-1.06-.73.08-.72.08-.72 1.17.08 1.79 1.2 1.79 1.2 1.04 1.78 2.73 1.27 3.4.97.1-.75.41-1.27.75-1.56-2.59-.3-5.3-1.3-5.3-5.76 0-1.27.45-2.31 1.2-3.13-.12-.3-.52-1.48.12-3.08 0 0 .98-.31 3.21 1.2a11.1 11.1 0 0 1 5.85 0c2.23-1.51 3.2-1.2 3.2-1.2.65 1.6.25 2.78.13 3.08a4.5 4.5 0 0 1 1.2 3.13c0 4.48-2.73 5.46-5.32 5.75.42.36.79 1.07.79 2.16v3.2c0 .31.21.67.8.56A11.65 11.65 0 0 0 12 .6Z"/></svg></a>
+      <button id="menu-toggle" aria-label="主导航" aria-controls="menu" aria-expanded="false"><svg class="icon i-menu" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg><svg class="icon i-close" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+    </div>
+  </header>
+  <main class="wrap"><header class="page-head">
+  <time class="signal" datetime="2024-08-10T13:43:54.000Z"><i></i>2024.08.10</time>
+  <h1>C++Lambda表达式</h1>
+  <div class="meta">
+    <a href="/categories/C-C-%E5%9F%BA%E7%A1%80/"><svg class="icon i-folder" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h6l2 3h10v11H3Z"/></svg>C/C++基础</a>
+    <a href="/tags/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%A7%91%E5%AD%A6/"># 计算机科学</a><a href="/tags/%E7%BC%96%E7%A8%8B%E8%AF%AD%E8%A8%80%E5%9F%BA%E7%A1%80/"># 编程语言基础</a><a href="/tags/%E9%9D%A2%E5%90%91%E5%AF%B9%E8%B1%A1/"># 面向对象</a>
+  </div>
+</header>
+
+<div class="reading">
+  <aside><details open><summary>文章目录</summary><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#section-1"><span class="toc-text">什么是Lambda表达式</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#section-2"><span class="toc-text">Lambda表达式的捕获方式</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%80%BC%E6%8D%95%E8%8E%B7"><span class="toc-text">值捕获</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%BC%95%E7%94%A8%E6%8D%95%E8%8E%B7"><span class="toc-text">引用捕获</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%9A%90%E5%BC%8F%E6%8D%95%E8%8E%B7"><span class="toc-text">隐式捕获</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%88%9D%E5%A7%8B%E5%8C%96%E6%8D%95%E8%8E%B7-%EF%BC%88C-14-%E5%BC%95%E5%85%A5%E7%9A%84%E4%B8%80%E7%A7%8D%E6%96%B0%E7%9A%84%E6%8D%95%E8%8E%B7%E6%96%B9%E5%BC%8F%EF%BC%89"><span class="toc-text">初始化捕获 （C++14 引入的一种新的捕获方式）</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#section-3"><span class="toc-text">Lambda表达式底层原理</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BB%BF%E5%87%BD%E6%95%B0"><span class="toc-text">仿函数</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#Lambda%E8%A1%A8%E8%BE%BE%E5%BC%8F%E5%BA%95%E5%B1%82%E5%8E%9F%E7%90%86"><span class="toc-text">Lambda表达式底层原理</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%B6%E4%BB%96%E6%B3%A8%E6%84%8F%E4%BA%8B%E9%A1%B9"><span class="toc-text">其他注意事项</span></a></li></ol></li></ol></li></ol></details></aside>
+  <article class="prose">
+    <h1 id="section-1">什么是Lambda表达式</h1>
+<p>Lambda表达式是一种在被调用的位置作为参数传递给函数的位置定义匿名函数对象的方法。</p>
+<p>Lambda表达式的基本语法如下：</p>
+<figure class="highlight c++"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">[capture list](parameter list) -&gt; <span class="keyword">return</span> type &#123;function body&#125;</span><br></pre></td></tr></table></figure>
+<p>其中：</p>
+<ul>
+<li>capture list是捕获列表，用于指定Lambda表达式内<strong>可访问的外部变量</strong>、<strong>参数传递方式（传值还是引用）</strong>。<br>
+捕获列表可为空。<br>
+默认捕获模式为&amp;（引用类型）</li>
+<li>parameter list是参数列表，和普通函数一样的使用方法。<br>
+在C++14中使用auto关键字实现泛型返回值。</li>
+<li>return type 返回值类型，同函数的返回值类型。需要使用“-&gt;”指出返回值类型，但也可以省略此时将由编译器推导。<br>
+在C++14中使用auto关键字实现泛型返回值。</li>
+<li>function body函数体用于表达表达式内的具体逻辑。<br>
+在C++14中使用constexpr关键字实现编译期计算。</li>
+</ul>
+<h1 id="section-2">Lambda表达式的捕获方式</h1>
+<h2 id="值捕获">值捕获</h2>
+<p>值捕获在值改变时Lambda表达式不受影响。</p>
+<figure class="highlight c++"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">int</span> x = <span class="number">10</span>;</span><br><span class="line"><span class="keyword">auto</span> f = [x](<span class="type">int</span> num) -&gt; <span class="type">int</span> &#123;<span class="keyword">return</span> x + num; &#125;;</span><br><span class="line">std::cout &lt;&lt; <span class="built_in">f</span>(<span class="number">5</span>) &lt;&lt; std::endl; <span class="comment">//输出：15</span></span><br><span class="line">x = <span class="number">20</span>;</span><br><span class="line">std::cout &lt;&lt; <span class="built_in">f</span>(<span class="number">5</span>) &lt;&lt; std::endl; <span class="comment">//输出：15</span></span><br></pre></td></tr></table></figure>
+<h2 id="引用捕获">引用捕获</h2>
+<p>引用捕获在引用的值改变时也将改变Lambda表达式中的值。</p>
+<figure class="highlight c++"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">int</span> x1 = <span class="number">10</span>;</span><br><span class="line"><span class="type">int</span> x2 = <span class="number">10</span>;</span><br><span class="line"><span class="keyword">auto</span> f = [x1,&amp;x2](<span class="type">int</span> num) -&gt; <span class="type">int</span> &#123;<span class="keyword">return</span> x1+x2+num; &#125;;</span><br><span class="line">std::cout &lt;&lt; <span class="built_in">f</span>(<span class="number">5</span>) &lt;&lt; std::endl; <span class="comment">//输出：25</span></span><br><span class="line">x2 = <span class="number">20</span>;</span><br><span class="line">std::cout &lt;&lt; <span class="built_in">f</span>(<span class="number">5</span>) &lt;&lt; std::endl; <span class="comment">//输出：35</span></span><br></pre></td></tr></table></figure>
+<h2 id="隐式捕获">隐式捕获</h2>
+<p>当捕获列表比较长时，可以省略<strong>同一捕获类型</strong>的变量名称，使用=或&amp;替代。</p>
+<figure class="highlight c++"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">int</span> x1 = <span class="number">10</span>;</span><br><span class="line"><span class="type">int</span> x2 = <span class="number">10</span>;</span><br><span class="line"><span class="type">int</span> x3 = <span class="number">0</span>;</span><br><span class="line"><span class="keyword">auto</span> f = [=,&amp;x3,&amp;x1](<span class="type">int</span> num) -&gt; <span class="type">int</span> &#123;<span class="keyword">return</span> x1+x2+x3+num; &#125;;</span><br><span class="line"><span class="comment">//auto f = [&amp;,x3,x1](int num) -&gt; int &#123;return x1+x2+x3+num; &#125;; 合法的</span></span><br><span class="line"><span class="comment">//auto f = [&amp;,&amp;x3,x1](int num) -&gt; int &#123;return x1+x2+x3+num; &#125;; 非法的</span></span><br><span class="line"><span class="comment">//auto f = [=,x3,&amp;x1](int num) -&gt; int &#123;return x1+x2+x3+num; &#125;; 非法的</span></span><br><span class="line">std::cout &lt;&lt; <span class="built_in">f</span>(<span class="number">5</span>) &lt;&lt; std::endl; <span class="comment">//输出：25</span></span><br><span class="line">x2 = <span class="number">20</span>;</span><br><span class="line">x3 = <span class="number">40</span>;</span><br><span class="line">std::cout &lt;&lt; <span class="built_in">f</span>(<span class="number">5</span>) &lt;&lt; std::endl; <span class="comment">//输出：65</span></span><br></pre></td></tr></table></figure>
+<h2 id="初始化捕获-（C-14-引入的一种新的捕获方式）">初始化捕获 （C++14 引入的一种新的捕获方式）</h2>
+<p>在捕获列表中使用初始化表达式，从而在捕获列表中创建并初始化一个新的变量，而不是捕获一个已存在的变量。这种方式可以使用 auto 关键字来推导类型，也可以显式指定类型。这种方式可以用来捕获只移动的变量，或者捕获 this 指针的值。</p>
+<figure class="highlight c++"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">int</span> x1 = <span class="number">10</span>;</span><br><span class="line"><span class="type">int</span> x2 = <span class="number">10</span>;</span><br><span class="line"><span class="type">int</span> x3 = <span class="number">0</span>;</span><br><span class="line"><span class="keyword">auto</span> f = [xsum = x1+x2,x3](<span class="type">int</span> num) -&gt; <span class="type">int</span> &#123;<span class="keyword">return</span> xsum+x3+num; &#125;;</span><br><span class="line">std::cout &lt;&lt; <span class="built_in">f</span>(<span class="number">5</span>) &lt;&lt; std::endl; <span class="comment">//输出：25</span></span><br><span class="line">x3 = <span class="number">40</span>;</span><br><span class="line">std::cout &lt;&lt; <span class="built_in">f</span>(<span class="number">5</span>) &lt;&lt; std::endl; <span class="comment">//输出：25</span></span><br></pre></td></tr></table></figure>
+<h1 id="section-3">Lambda表达式底层原理</h1>
+<h2 id="仿函数">仿函数</h2>
+<p>仿函数是指行为像函数的对象。通过重载()运算符可以实现仿函数。</p>
+<h2 id="Lambda表达式底层原理">Lambda表达式底层原理</h2>
+<p>Lambda底层通过<strong>仿函数类</strong>实现。编译器<strong>把Lambda转换为匿名类的对象</strong>，匿名类**重载了operator()**运算符，可以像函数一样调用。</p>
+<p>例如：</p>
+<figure class="highlight c++"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">auto</span> addLambda = [](<span class="type">int</span> a,<span class="type">int</span> b)&#123;<span class="keyword">return</span> a+b;&#125;;</span><br><span class="line">cout&lt;&lt; <span class="built_in">addLambda</span>(<span class="number">3</span>,<span class="number">4</span>);</span><br></pre></td></tr></table></figure>
+<p>转换成一个lambda对象：</p>
+<figure class="highlight c++"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">struct</span> <span class="title class_">__Lambda_add</span>&#123;</span><br><span class="line">    <span class="function"><span class="type">int</span> <span class="title">operator</span><span class="params">()</span> <span class="params">(<span class="type">int</span> a,<span class="type">int</span> b)</span></span>&#123;</span><br><span class="line">        <span class="keyword">return</span> a+b;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;;</span><br><span class="line"></span><br><span class="line">__Lambda__add addLambda;</span><br></pre></td></tr></table></figure>
+<p>对于需要捕获变量的Lambda表达式，则编译器会创建一个有成员变量的__Lambda类。</p>
+<figure class="highlight c++"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">int</span> x = <span class="number">10</span>;</span><br><span class="line"><span class="keyword">auto</span> lambda = [x](<span class="type">int</span> y) &#123; <span class="keyword">return</span> x + y; &#125;;</span><br></pre></td></tr></table></figure>
+<p>转换后：</p>
+<figure class="highlight c++"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">struct</span> <span class="title class_">__Lambda</span> &#123;</span><br><span class="line">    <span class="type">int</span> x; <span class="comment">// 按值捕获</span></span><br><span class="line"></span><br><span class="line">    __Lambda(<span class="type">int</span> _x) : <span class="built_in">x</span>(_x) &#123;&#125;</span><br><span class="line"></span><br><span class="line">    <span class="function"><span class="type">int</span> <span class="title">operator</span><span class="params">()</span><span class="params">(<span class="type">int</span> y)</span> <span class="type">const</span> </span>&#123;</span><br><span class="line">        <span class="keyword">return</span> x + y;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;;</span><br><span class="line"></span><br><span class="line"><span class="function">__Lambda <span class="title">lambda</span><span class="params">(x)</span></span>; <span class="comment">// 构造时捕获 x 的值</span></span><br></pre></td></tr></table></figure>
+<p>C++14标准支持泛型Lambda表达式，底层是生成一个泛型的Lambda类。</p>
+<figure class="highlight c++"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">auto</span> lambda = [](<span class="keyword">auto</span> a, <span class="keyword">auto</span> b) &#123; <span class="keyword">return</span> a + b; &#125;;</span><br></pre></td></tr></table></figure>
+<figure class="highlight c++"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">struct</span> <span class="title class_">__Lambda</span> &#123;</span><br><span class="line">    <span class="function"><span class="keyword">template</span>&lt;<span class="keyword">typename</span> T, <span class="keyword">typename</span> U&gt;</span></span><br><span class="line"><span class="function">    <span class="keyword">auto</span> <span class="title">operator</span><span class="params">()</span><span class="params">(T a, U b)</span> <span class="type">const</span> </span>&#123;</span><br><span class="line">        <span class="keyword">return</span> a + b;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;;</span><br></pre></td></tr></table></figure>
+<h3 id="其他注意事项">其他注意事项</h3>
+<ul>
+<li>Lambda是值类型，可拷贝、可移动。</li>
+</ul>
+<figure class="highlight c++"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">auto</span> l1 = [x]() &#123; <span class="keyword">return</span> x; &#125;;</span><br><span class="line"><span class="keyword">auto</span> l2 = l1; <span class="comment">// 拷贝闭包对象</span></span><br><span class="line"></span><br><span class="line">std::function&lt;<span class="type">int</span>()&gt; f = l1; <span class="comment">// 转换成 std::function，可能涉及类型擦除和动态分配</span></span><br></pre></td></tr></table></figure>
+    <p class="license">Dingxin Liu · <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a></p>
+    <nav class="neighbors" aria-label="相邻文章">
+      <a href="/2024/08/12/%E8%AE%A1%E7%AE%97%E6%9C%BA%E5%9F%BA%E7%A1%80/%E7%AE%97%E6%B3%95/%E5%8A%9B%E6%89%A3%E4%BB%A3%E7%A0%81%E9%9A%8F%E6%83%B3%E5%BD%95/%E5%8A%9B%E6%89%A3%E4%BB%A3%E7%A0%81%E9%9A%8F%E6%83%B3%E5%BD%95%E2%80%94%E2%80%94%E5%93%88%E5%B8%8C%E8%A1%A8/">← 力扣代码随想录——哈希表</a>
+      <a href="/2024/08/02/%E8%AE%A1%E7%AE%97%E6%9C%BA%E5%9F%BA%E7%A1%80/%E7%AE%97%E6%B3%95/%E5%8A%9B%E6%89%A3%E4%BB%A3%E7%A0%81%E9%9A%8F%E6%83%B3%E5%BD%95/%E5%8A%9B%E6%89%A3%E4%BB%A3%E7%A0%81%E9%9A%8F%E6%83%B3%E5%BD%95%E2%80%94%E2%80%94%E9%93%BE%E8%A1%A8/">力扣代码随想录——链表 →</a>
+    </nav>
+  </article>
+</div>
+
+</main>
+  <footer class="wrap">
+    <span>© 2026 Dingxin Liu</span>
+    <nav aria-label="联系我">
+      
+        <a href="mailto:652984677@qq.com" target="_blank" rel="noopener">Email</a>
+      
+        <a href="https://www.zhihu.com/people/euphonium-56" target="_blank" rel="noopener">知乎</a>
+      
+        <a href="https://space.bilibili.com/93619145" target="_blank" rel="noopener">Bilibili</a>
+      
+        <a href="https://s2.loli.net/2024/07/15/BNucg9Kbel1Uxn2.jpg" target="_blank" rel="noopener">微信</a>
+      
+    </nav>
+    <a href="#top" aria-label="回到顶部"><svg class="icon i-up" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V3m-7 7 7-7 7 7"/></svg></a>
+  </footer>
+  <dialog id="search" aria-label="搜索文章" data-index="/search.xml">
+    <form method="dialog"><svg class="icon i-search" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.25"/><path d="m16 16 5 5"/></svg><input autofocus type="search" placeholder="搜索文章、分类或标签" aria-label="搜索文章、分类或标签"><button aria-label="关闭搜索"><svg class="icon i-close" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button></form>
+    <div class="results" aria-live="polite"></div>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="zh-CN" id="top">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>MIT-6S081-L1 · Derek&#39;s Blog</title>
+  <meta name="author" content="Dingxin Liu">
+  <meta name="description" content="记录图形学、游戏开发与计算机科学的学习笔记。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="MIT-6S081-L1">
+<meta property="og:url" content="https://derekliu.cc/2026/01/31/MIT-6S081-L1/">
+<meta property="og:site_name" content="Derek&#39;s Blog">
+<meta property="og:description" content="记录图形学、游戏开发与计算机科学的学习笔记。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://derekliu.cc/2026/01/31/MIT-6S081-L1/ComputerConstruction.jpg">
+<meta property="og:image" content="https://derekliu.cc/2026/01/31/MIT-6S081-L1/VASpace.jpg">
+<meta property="og:image" content="https://derekliu.cc/2026/01/31/MIT-6S081-L1/mmu.jpg">
+<meta property="og:image" content="https://derekliu.cc/2026/01/31/MIT-6S081-L1/VALevel.jpg">
+<meta property="og:image" content="https://derekliu.cc/2026/01/31/MIT-6S081-L1/ComplieProcess.jpg">
+<meta property="og:image" content="https://derekliu.cc/2026/01/31/MIT-6S081-L1/FunctionCall.jpg">
+<meta property="og:image" content="https://derekliu.cc/2026/01/31/MIT-6S081-L1/StackFrame.jpg">
+<meta property="og:image" content="https://derekliu.cc/2026/01/31/MIT-6S081-L1/Trap.jpg">
+<meta property="article:published_time" content="2026-01-31T12:36:05.000Z">
+<meta property="article:modified_time" content="2026-12-28T16:10:57.282Z">
+<meta property="article:author" content="Dingxin Liu">
+<meta property="article:tag" content="操作系统">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://derekliu.cc/2026/01/31/MIT-6S081-L1/ComputerConstruction.jpg">
+  <link rel="canonical" href="https://derekliu.cc/2026/01/31/MIT-6S081-L1/">
+  <link rel="icon" href="/d.svg" type="image/svg+xml">
+  <script>try {document.documentElement.dataset.mode = localStorage.getItem('mode') || 'light'} catch {}</script>
+  <link rel="stylesheet" href="/phosphor.css">
+  <script src="/site.js" defer></script>
+<meta name="generator" content="Hexo 7.3.0"></head>
+<body>
+  <header class="mast wrap">
+    <a class="brand" href="/"><img src="/d.svg" alt="" width="31" height="31">Derek Liu</a>
+    <nav id="menu" aria-label="主导航">
+      
+        <a href="/" >首页</a>
+      
+        <a href="/archives/" >归档</a>
+      
+        <a href="/categories/" >分类</a>
+      
+        <a href="/tags/" >标签</a>
+      
+      <a href="/file/%E4%B8%AD%E5%9B%BD%E4%BC%A0%E5%AA%92%E5%A4%A7%E5%AD%A6%E5%88%98%E9%BC%8E%E6%96%B0%E7%AE%80%E5%8E%86.pdf" target="_blank" rel="noopener">简历<svg class="icon i-arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
+    </nav>
+    <div class="tools">
+      <button id="search-open" aria-label="搜索文章" title="搜索文章 ( / )"><svg class="icon i-search" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.25"/><path d="m16 16 5 5"/></svg></button>
+      <button id="mode" aria-label="切换深浅主题" title="切换深浅主题"><svg class="icon i-moon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 13a9 9 0 1 1-10-10 7.6 7.6 0 0 0 10 10Z"/></svg><svg class="icon i-sun" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button>
+      <a class="github" href="https://github.com/LiuTengo" target="_blank" rel="noopener" aria-label="GitHub"><svg class="icon i-github" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" d="M12 .6a11.65 11.65 0 0 0-3.68 22.7c.58.1.8-.25.8-.56v-2.16c-3.24.7-3.93-1.37-3.93-1.37-.53-1.35-1.3-1.71-1.3-1.71-1.06-.73.08-.72.08-.72 1.17.08 1.79 1.2 1.79 1.2 1.04 1.78 2.73 1.27 3.4.97.1-.75.41-1.27.75-1.56-2.59-.3-5.3-1.3-5.3-5.76 0-1.27.45-2.31 1.2-3.13-.12-.3-.52-1.48.12-3.08 0 0 .98-.31 3.21 1.2a11.1 11.1 0 0 1 5.85 0c2.23-1.51 3.2-1.2 3.2-1.2.65 1.6.25 2.78.13 3.08a4.5 4.5 0 0 1 1.2 3.13c0 4.48-2.73 5.46-5.32 5.75.42.36.79 1.07.79 2.16v3.2c0 .31.21.67.8.56A11.65 11.65 0 0 0 12 .6Z"/></svg></a>
+      <button id="menu-toggle" aria-label="主导航" aria-controls="menu" aria-expanded="false"><svg class="icon i-menu" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg><svg class="icon i-close" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+    </div>
+  </header>
+  <main class="wrap"><header class="page-head">
+  <time class="signal" datetime="2026-01-31T12:36:05.000Z"><i></i>2026.01.31</time>
+  <h1>MIT-6S081-L1</h1>
+  <div class="meta">
+    <a href="/categories/%E6%93%8D%E4%BD%9C%E7%B3%BB%E7%BB%9F/"><svg class="icon i-folder" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h6l2 3h10v11H3Z"/></svg>操作系统</a>
+    <a href="/tags/%E6%93%8D%E4%BD%9C%E7%B3%BB%E7%BB%9F/"># 操作系统</a>
+  </div>
+</header>
+
+<div class="reading">
+  <aside><details open><summary>文章目录</summary><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#section-1"><span class="toc-text">计算机结构</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#section-2"><span class="toc-text">页表</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%88%86%E7%BA%A7%E9%A1%B5%E8%A1%A8"><span class="toc-text">分级页表</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%BF%AB%E8%A1%A8TLB"><span class="toc-text">快表TLB</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#section-3"><span class="toc-text">Calling Convention &amp; Stack Frames</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#Stack-Frames-Calling-Convention"><span class="toc-text">Stack Frames &amp;&amp; Calling Convention</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#section-4"><span class="toc-text">trap</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BB%80%E4%B9%88%E6%98%AFtrap"><span class="toc-text">什么是trap</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#trap%E7%9A%84%E8%BF%87%E7%A8%8B"><span class="toc-text">trap的过程</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#section-5"><span class="toc-text">Page Faults</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#section-6"><span class="toc-text">Interrupt</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#section-7"><span class="toc-text">总结 Conclusion</span></a></li></ol></details></aside>
+  <article class="prose">
+    <h1 id="section-1">计算机结构</h1>
+<p>为了更好地理解OS，这里将计算机组成放到这里。<br>
+<img src="/2026/01/31/MIT-6S081-L1/ComputerConstruction.jpg" alt="&quot;计算机结构&quot;" title="计算机结构简图"></p>
+<p>CPU有不同字长区分，CPU字长指整数和指针数据的标称大小。早期PC机性能较差，多为32位计算机。现多为64位计算机。<br>
+通过指针字节长度可以算出虚拟地址最大存储空间（即指针排列情况），32位计算机只有2^32存储空间,64位计算机有2^64的存储空间。<br>
+但只是虚拟地址，实际物理地址可能并没有这么大空间。</p>
+<p>应用程序也不会直接调用硬件级别的命令，而是使用OS级别的命令，通过OS调用硬件命令。<br>
+这是为了实现OS系统的特性：</p>
+<ul>
+<li>isolation 隔离性：将软件和物理内存分分隔，保证进程Crush不会导致整个OS崩溃。</li>
+<li>multiplexing 多进程同时操作：将软件和物理内存分分隔，保证进程间互不影响。</li>
+<li>interaction 交互性：提供统一的硬件调用方法。</li>
+</ul>
+<h1 id="section-2">页表</h1>
+<p>通过页表实现了虚拟地址到物理地址的映射。<br>
+<img src="/2026/01/31/MIT-6S081-L1/VASpace.jpg" alt="&quot;虚拟地址&quot;" title="虚拟地址结构布局"><br>
+在虚拟地址中，堆从下往上增长，栈从上往下增长。<br>
+.text是代码区，放的是编译好的代码。<br>
+data区域是全局变量和静态变量。</p>
+<p>虚拟地址还需要在CPU中翻译为物理地址。负责计算物理地址的叫memory management unit（mmu）。<br>
+在RISC-V操作系统中，地址后12位为offset，前面为<strong>物理页表的页号</strong>。页表中记录PPN（Physical Page Number）和flag（记录地址状态，如valid等）<br>
+<img src="/2026/01/31/MIT-6S081-L1/mmu.jpg" alt="&quot;虚拟地址To物理地址&quot;" title="虚拟地址To物理地址"></p>
+<h2 id="分级页表">分级页表</h2>
+<p>但前面提到虚拟地址可能要比物理地址大（可以等于，也可以小于，但一般VA大于PA），是因为在VA映射到PA时PPN可能是无效的，即没有实际对应的物理内存，就会及时开辟一个新的页表让该地址对应到物理地址。而如图一张页表，字节数也较大，为了一个地址申请一个新表可能会很耗时，遂考虑解决方法。<br>
+考虑将页表分级。</p>
+<p><img src="/2026/01/31/MIT-6S081-L1/VALevel.jpg" alt="&quot;分级页表&quot;" title="分级页表"></p>
+<h2 id="快表TLB">快表TLB</h2>
+<p>实际上mmu映射到PA也是个复杂的过程，为了快速访问，会将最近使用的VA和PA映射关系存到一个缓存表中，名为快表TLB</p>
+<ul>
+<li>总结：因此，软件进程中访问一个虚拟地址，流程是：查TLB —》无结果则mmu映射到物理地址 —》多级缓存机制加速地址访问过程…</li>
+</ul>
+<h1 id="section-3">Calling Convention &amp; Stack Frames</h1>
+<ul>
+<li><strong>Review</strong>：<br>
+C/C++代码需要编译为二进制代码。<br>
+编译过程如下：<br>
+<img src="/2026/01/31/MIT-6S081-L1/ComplieProcess.jpg" alt="&quot;编译过程&quot;" title="编译过程"></li>
+</ul>
+<h2 id="Stack-Frames-Calling-Convention">Stack Frames &amp;&amp; Calling Convention</h2>
+<p>编译后的代码会存储在.text代码段，调用函数即使用函数第一行的地址，如下：<br>
+<img src="/2026/01/31/MIT-6S081-L1/FunctionCall.jpg" alt="&quot;FunctionCall&quot;" title="FunctionCall"></p>
+<p>函数嵌套调用时会先移动sp指针，包含调用函数中创建的临时变量、前一帧的地址、函数返回地址等， 调用结束后返回fp指针（返回地址），sp向后移动。<br>
+sp指向栈“顶”，fp指向当前的栈帧首地址。<br>
+<img src="/2026/01/31/MIT-6S081-L1/StackFrame.jpg" alt="&quot;StackFrame&quot;" title="StackFrame"></p>
+<p>寄存器对编译的函数有统一的限制，如寄存器a0~a1仅用于存储函数参数或返回值。这里不做深入讨论。<br>
+仅补上下面概念：<br>
+Caller —— 返回一个调用当前函数的引用<br>
+Callee —— 返回一个正在被执行函数的引用</p>
+<h1 id="section-4">trap</h1>
+<p>在调用ecall时（如fork()、write()等），需要权限从用户空间转换到内核空间，其中的设计和细节对建立OS系统的隔离性和安全性很重要，。</p>
+<h2 id="什么是trap">什么是trap</h2>
+<p>trap 是 CPU 提供的一种不可绕过的<strong>控制转移机制</strong>。当程序在运行过程中发生以下情况之一时，CPU 会强制中断当前执行流，将控制权交给操作系统内核：</p>
+<ul>
+<li>System Call：程序主动请求内核服务（如 ecall）</li>
+<li>Exception：程序执行过程中出现异常（如 page fault、非法指令）</li>
+<li>Interrupt：外部或定时事件（如时钟中断、设备中断）<br>
+trap主要负责，在不信任当前程序的前提下，将 CPU 的控制权安全地移交给内核。</li>
+</ul>
+<p>比如，ecall时需要从user space到kernel space再切换回user space，该过程就是trap。<br>
+<img src="/2026/01/31/MIT-6S081-L1/Trap.jpg" alt="&quot;Trap&quot;" title="Trap"></p>
+<h2 id="trap的过程">trap的过程</h2>
+<p>一个程序运行最后都是在寄存器上执行汇编代码的。主要有一定数量的寄存器（a0、a1等与软件执行相关的寄存器）和特殊寄存器（satp、satt、stvec、sscratch等）。为了隔离和安全，且让任何程序都能在os上互不干扰地执行，就要在ecall时保存进入内核空间的程序堆栈，还不能保存到程序堆栈上。</p>
+<p>（略过了一万个细节…暂时不想在这上面浪费很多时间）</p>
+<p>另一点是，user page始终会保存一个用来缓存寄存器（仅a0、a1那些）的页表。系统启动时和每次回到user space时都会重新设置user page的该值以便下次ecall时使用。</p>
+<h1 id="section-5">Page Faults</h1>
+<p>Page Fault是Risc-V中的另一个机制。主要在虚拟地址查找不到对应物理地址时触发。但也有其他触发情况：</p>
+<ul>
+<li>Lazy allocation 通过sbrk先扩大堆空间，下次访问物理地址时由于没有实际分配内存，会触发page fault。避免sbrk开辟过多空间而没有用上导致占用多余内存</li>
+<li>Demand Paging 当访问的虚拟页当前不在内存中时触发 page fault，OS 可能通过页面置换（如 LRU）来腾出物理页。</li>
+<li>Memory-Mapped File</li>
+</ul>
+<p>PageFault需要如下信息：</p>
+<ul>
+<li>错误的虚拟地址</li>
+<li>page fault错误类型（读错误、写错误、指令错误）</li>
+<li>造成错误的指令的虚拟地址</li>
+</ul>
+<p>此外，还可以利用page fault，实现一些功能，如：</p>
+<ul>
+<li>Copy-On-Write（COW）</li>
+<li>etc.</li>
+</ul>
+<h1 id="section-6">Interrupt</h1>
+<p>SystemCall是程序员主动触发的trap；<br>
+page fault是读写数据时可能触发的trap；<br>
+interrupt是硬件触发的trap，对应硬件的驱动程序是OS处理时的代码；</p>
+<p>Interrupt是硬件为了通知OS及时做出相应反应的方式。（让外部设备在需要操作系统介入时，能够及时打断 CPU 的执行。）<br>
+比如，用户通过键盘输入时需要打断CPU执行，令CPU先处理console中用户的输入。</p>
+<p>过程也和trap相似。当硬件发出interrupt时，所有CPU会收到打断的消息，但PLIC程序会决定哪个CPU来处理该打断。<br>
+随后也需要OS先保存执行状态，寄存器（SIE、SStatue等）处理后恢复CPU执行状态。</p>
+<h1 id="section-7">总结 Conclusion</h1>
+    <p class="license">Dingxin Liu · <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a></p>
+    <nav class="neighbors" aria-label="相邻文章">
+      <a href="/2026/03/07/DesignPattern-CreationalPattern/">← DesignPattern_CreationalPattern</a>
+      <a href="/2025/02/15/OpenGL/OpenGL-03-Shader/">OpenGL-03-Shader →</a>
+    </nav>
+  </article>
+</div>
+
+</main>
+  <footer class="wrap">
+    <span>© 2026 Dingxin Liu</span>
+    <nav aria-label="联系我">
+      
+        <a href="mailto:652984677@qq.com" target="_blank" rel="noopener">Email</a>
+      
+        <a href="https://www.zhihu.com/people/euphonium-56" target="_blank" rel="noopener">知乎</a>
+      
+        <a href="https://space.bilibili.com/93619145" target="_blank" rel="noopener">Bilibili</a>
+      
+        <a href="https://s2.loli.net/2024/07/15/BNucg9Kbel1Uxn2.jpg" target="_blank" rel="noopener">微信</a>
+      
+    </nav>
+    <a href="#top" aria-label="回到顶部"><svg class="icon i-up" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V3m-7 7 7-7 7 7"/></svg></a>
+  </footer>
+  <dialog id="search" aria-label="搜索文章" data-index="/search.xml">
+    <form method="dialog"><svg class="icon i-search" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.25"/><path d="m16 16 5 5"/></svg><input autofocus type="search" placeholder="搜索文章、分类或标签" aria-label="搜索文章、分类或标签"><button aria-label="关闭搜索"><svg class="icon i-close" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button></form>
+    <div class="results" aria-live="polite"></div>
+  </dialog>
+</body>
+</html>

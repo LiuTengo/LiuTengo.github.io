@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN" id="top">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>设计模式——单例模式 · Derek&#39;s Blog</title>
+  <meta name="author" content="Dingxin Liu">
+  <meta name="description" content="记录图形学、游戏开发与计算机科学的学习笔记。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="设计模式——单例模式">
+<meta property="og:url" content="https://derekliu.cc/2025/02/08/%E8%AE%A1%E7%AE%97%E6%9C%BA%E5%9F%BA%E7%A1%80/%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F/%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F%E2%80%94%E2%80%94%E5%8D%95%E4%BE%8B%E6%A8%A1%E5%BC%8F/">
+<meta property="og:site_name" content="Derek&#39;s Blog">
+<meta property="og:description" content="记录图形学、游戏开发与计算机科学的学习笔记。">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2025-02-08T02:16:28.000Z">
+<meta property="article:modified_time" content="2026-12-28T16:10:57.393Z">
+<meta property="article:author" content="Dingxin Liu">
+<meta property="article:tag" content="计算机科学">
+<meta property="article:tag" content="编程语言基础">
+<meta name="twitter:card" content="summary">
+  <link rel="canonical" href="https://derekliu.cc/2025/02/08/%E8%AE%A1%E7%AE%97%E6%9C%BA%E5%9F%BA%E7%A1%80/%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F/%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F%E2%80%94%E2%80%94%E5%8D%95%E4%BE%8B%E6%A8%A1%E5%BC%8F/">
+  <link rel="icon" href="/d.svg" type="image/svg+xml">
+  <script>try {document.documentElement.dataset.mode = localStorage.getItem('mode') || 'light'} catch {}</script>
+  <link rel="stylesheet" href="/phosphor.css">
+  <script src="/site.js" defer></script>
+<meta name="generator" content="Hexo 7.3.0"></head>
+<body>
+  <header class="mast wrap">
+    <a class="brand" href="/"><img src="/d.svg" alt="" width="31" height="31">Derek Liu</a>
+    <nav id="menu" aria-label="主导航">
+      
+        <a href="/" >首页</a>
+      
+        <a href="/archives/" >归档</a>
+      
+        <a href="/categories/" >分类</a>
+      
+        <a href="/tags/" >标签</a>
+      
+      <a href="/file/%E4%B8%AD%E5%9B%BD%E4%BC%A0%E5%AA%92%E5%A4%A7%E5%AD%A6%E5%88%98%E9%BC%8E%E6%96%B0%E7%AE%80%E5%8E%86.pdf" target="_blank" rel="noopener">简历<svg class="icon i-arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
+    </nav>
+    <div class="tools">
+      <button id="search-open" aria-label="搜索文章" title="搜索文章 ( / )"><svg class="icon i-search" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.25"/><path d="m16 16 5 5"/></svg></button>
+      <button id="mode" aria-label="切换深浅主题" title="切换深浅主题"><svg class="icon i-moon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 13a9 9 0 1 1-10-10 7.6 7.6 0 0 0 10 10Z"/></svg><svg class="icon i-sun" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button>
+      <a class="github" href="https://github.com/LiuTengo" target="_blank" rel="noopener" aria-label="GitHub"><svg class="icon i-github" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" d="M12 .6a11.65 11.65 0 0 0-3.68 22.7c.58.1.8-.25.8-.56v-2.16c-3.24.7-3.93-1.37-3.93-1.37-.53-1.35-1.3-1.71-1.3-1.71-1.06-.73.08-.72.08-.72 1.17.08 1.79 1.2 1.79 1.2 1.04 1.78 2.73 1.27 3.4.97.1-.75.41-1.27.75-1.56-2.59-.3-5.3-1.3-5.3-5.76 0-1.27.45-2.31 1.2-3.13-.12-.3-.52-1.48.12-3.08 0 0 .98-.31 3.21 1.2a11.1 11.1 0 0 1 5.85 0c2.23-1.51 3.2-1.2 3.2-1.2.65 1.6.25 2.78.13 3.08a4.5 4.5 0 0 1 1.2 3.13c0 4.48-2.73 5.46-5.32 5.75.42.36.79 1.07.79 2.16v3.2c0 .31.21.67.8.56A11.65 11.65 0 0 0 12 .6Z"/></svg></a>
+      <button id="menu-toggle" aria-label="主导航" aria-controls="menu" aria-expanded="false"><svg class="icon i-menu" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg><svg class="icon i-close" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+    </div>
+  </header>
+  <main class="wrap"><header class="page-head">
+  <time class="signal" datetime="2025-02-08T02:16:28.000Z"><i></i>2025.02.08</time>
+  <h1>设计模式——单例模式</h1>
+  <div class="meta">
+    <a href="/categories/%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F/"><svg class="icon i-folder" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h6l2 3h10v11H3Z"/></svg>设计模式</a>
+    <a href="/tags/%E8%AE%A1%E7%AE%97%E6%9C%BA%E7%A7%91%E5%AD%A6/"># 计算机科学</a><a href="/tags/%E7%BC%96%E7%A8%8B%E8%AF%AD%E8%A8%80%E5%9F%BA%E7%A1%80/"># 编程语言基础</a>
+  </div>
+</header>
+
+<div class="reading">
+  <aside><details open><summary>文章目录</summary><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#section-1"><span class="toc-text">单例模式</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%A4%9A%E7%A7%8D%E5%8D%95%E4%BE%8B%E6%A8%A1%E5%BC%8F"><span class="toc-text">多种单例模式</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%87%92%E6%B1%89%E6%A8%A1%E5%BC%8F"><span class="toc-text">懒汉模式</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%A5%BF%E6%B1%89%E6%A8%A1%E5%BC%8F"><span class="toc-text">饿汉模式</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%89%8B%E6%92%95%E5%8D%95%E4%BE%8B%E6%A8%A1%E5%BC%8F"><span class="toc-text">手撕单例模式</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#01"><span class="toc-text">01</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#02"><span class="toc-text">02</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#03"><span class="toc-text">03</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#04"><span class="toc-text">04</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#05"><span class="toc-text">05</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#06"><span class="toc-text">06</span></a></li></ol></li></ol></li></ol></details></aside>
+  <article class="prose">
+    <h1 id="section-1">单例模式</h1>
+<p>单例模式保证全局仅有一个类的实例，并提供相应的访问接口。<br>
+可以用做游戏管理类等</p>
+<h2 id="多种单例模式">多种单例模式</h2>
+<h3 id="懒汉模式">懒汉模式</h3>
+<h3 id="饿汉模式">饿汉模式</h3>
+<h2 id="手撕单例模式">手撕单例模式</h2>
+<p><strong>实现要点</strong>：</p>
+<ul>
+<li>构造函数和析构函数是私有的</li>
+<li>成员变量和返回单例的成员函数设置为静态的</li>
+<li>禁用拷贝构造函数和赋值运算符</li>
+</ul>
+<h3 id="01">01</h3>
+<h3 id="02">02</h3>
+<h3 id="03">03</h3>
+<h3 id="04">04</h3>
+<h3 id="05">05</h3>
+<h3 id="06">06</h3>
+    <p class="license">Dingxin Liu · <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a></p>
+    <nav class="neighbors" aria-label="相邻文章">
+      <a href="/2025/02/09/%E8%AE%A1%E7%AE%97%E6%9C%BA%E5%9F%BA%E7%A1%80/%E7%BC%96%E7%A8%8B%E8%AF%AD%E8%A8%80%E5%9F%BA%E7%A1%80/%E5%86%85%E5%AD%98%E5%AF%B9%E9%BD%90/">← 内存对齐</a>
+      <a href="/2025/02/08/%E8%AE%A1%E7%AE%97%E6%9C%BA%E5%9F%BA%E7%A1%80/%E7%BC%96%E7%A8%8B%E8%AF%AD%E8%A8%80%E5%9F%BA%E7%A1%80/%E8%BF%9B%E7%A8%8B%E5%92%8C%E7%BA%BF%E7%A8%8B/">进程和线程 →</a>
+    </nav>
+  </article>
+</div>
+
+</main>
+  <footer class="wrap">
+    <span>© 2026 Dingxin Liu</span>
+    <nav aria-label="联系我">
+      
+        <a href="mailto:652984677@qq.com" target="_blank" rel="noopener">Email</a>
+      
+        <a href="https://www.zhihu.com/people/euphonium-56" target="_blank" rel="noopener">知乎</a>
+      
+        <a href="https://space.bilibili.com/93619145" target="_blank" rel="noopener">Bilibili</a>
+      
+        <a href="https://s2.loli.net/2024/07/15/BNucg9Kbel1Uxn2.jpg" target="_blank" rel="noopener">微信</a>
+      
+    </nav>
+    <a href="#top" aria-label="回到顶部"><svg class="icon i-up" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V3m-7 7 7-7 7 7"/></svg></a>
+  </footer>
+  <dialog id="search" aria-label="搜索文章" data-index="/search.xml">
+    <form method="dialog"><svg class="icon i-search" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.25"/><path d="m16 16 5 5"/></svg><input autofocus type="search" placeholder="搜索文章、分类或标签" aria-label="搜索文章、分类或标签"><button aria-label="关闭搜索"><svg class="icon i-close" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button></form>
+    <div class="results" aria-live="polite"></div>
+  </dialog>
+</body>
+</html>

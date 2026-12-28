@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-CN" id="top">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>《战神4》中的图形学技术——风场和植被交互系统 · Derek&#39;s Blog</title>
+  <meta name="author" content="Dingxin Liu">
+  <meta name="description" content="记录图形学、游戏开发与计算机科学的学习笔记。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="《战神4》中的图形学技术——风场和植被交互系统">
+<meta property="og:url" content="https://derekliu.cc/2024/07/15/%E3%80%8A%E6%88%98%E7%A5%9E4%E3%80%8B%E4%B8%AD%E7%9A%84%E5%9B%BE%E5%BD%A2%E5%AD%A6%E6%8A%80%E6%9C%AF%E2%80%94%E2%80%94%E9%A3%8E%E5%9C%BA%E5%92%8C%E6%A4%8D%E8%A2%AB%E4%BA%A4%E4%BA%92%E7%B3%BB%E7%BB%9F/">
+<meta property="og:site_name" content="Derek&#39;s Blog">
+<meta property="og:description" content="记录图形学、游戏开发与计算机科学的学习笔记。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://s2.loli.net/2024/07/15/bKBDZNc4Ao6Xu72.png">
+<meta property="og:image" content="https://s2.loli.net/2024/07/15/usiALCUgRYNXfJv.png">
+<meta property="og:image" content="https://s2.loli.net/2024/07/15/u5iEhVnC7SPopLR.jpg">
+<meta property="og:image" content="https://s2.loli.net/2024/07/15/gBdWASs4ExpLC3H.jpg">
+<meta property="og:image" content="https://s2.loli.net/2024/07/15/WAH2o3xXMCZhyB5.png">
+<meta property="og:image" content="https://s2.loli.net/2024/07/15/zmiKyNHMQTWFPbG.png">
+<meta property="og:image" content="https://s2.loli.net/2024/07/15/xMhmpfLCkXn3ISr.jpg">
+<meta property="og:image" content="https://s2.loli.net/2024/07/15/mtufkeE8HwAGSqI.png">
+<meta property="article:published_time" content="2024-07-15T02:29:33.000Z">
+<meta property="article:modified_time" content="2026-12-28T16:10:57.334Z">
+<meta property="article:author" content="Dingxin Liu">
+<meta property="article:tag" content="游戏案例分析——技术向">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://s2.loli.net/2024/07/15/bKBDZNc4Ao6Xu72.png">
+  <link rel="canonical" href="https://derekliu.cc/2024/07/15/%E3%80%8A%E6%88%98%E7%A5%9E4%E3%80%8B%E4%B8%AD%E7%9A%84%E5%9B%BE%E5%BD%A2%E5%AD%A6%E6%8A%80%E6%9C%AF%E2%80%94%E2%80%94%E9%A3%8E%E5%9C%BA%E5%92%8C%E6%A4%8D%E8%A2%AB%E4%BA%A4%E4%BA%92%E7%B3%BB%E7%BB%9F/">
+  <link rel="icon" href="/d.svg" type="image/svg+xml">
+  <script>try {document.documentElement.dataset.mode = localStorage.getItem('mode') || 'light'} catch {}</script>
+  <link rel="stylesheet" href="/phosphor.css">
+  <script src="/site.js" defer></script>
+<meta name="generator" content="Hexo 7.3.0"></head>
+<body>
+  <header class="mast wrap">
+    <a class="brand" href="/"><img src="/d.svg" alt="" width="31" height="31">Derek Liu</a>
+    <nav id="menu" aria-label="主导航">
+      
+        <a href="/" >首页</a>
+      
+        <a href="/archives/" >归档</a>
+      
+        <a href="/categories/" >分类</a>
+      
+        <a href="/tags/" >标签</a>
+      
+      <a href="/file/%E4%B8%AD%E5%9B%BD%E4%BC%A0%E5%AA%92%E5%A4%A7%E5%AD%A6%E5%88%98%E9%BC%8E%E6%96%B0%E7%AE%80%E5%8E%86.pdf" target="_blank" rel="noopener">简历<svg class="icon i-arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
+    </nav>
+    <div class="tools">
+      <button id="search-open" aria-label="搜索文章" title="搜索文章 ( / )"><svg class="icon i-search" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.25"/><path d="m16 16 5 5"/></svg></button>
+      <button id="mode" aria-label="切换深浅主题" title="切换深浅主题"><svg class="icon i-moon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 13a9 9 0 1 1-10-10 7.6 7.6 0 0 0 10 10Z"/></svg><svg class="icon i-sun" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button>
+      <a class="github" href="https://github.com/LiuTengo" target="_blank" rel="noopener" aria-label="GitHub"><svg class="icon i-github" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" d="M12 .6a11.65 11.65 0 0 0-3.68 22.7c.58.1.8-.25.8-.56v-2.16c-3.24.7-3.93-1.37-3.93-1.37-.53-1.35-1.3-1.71-1.3-1.71-1.06-.73.08-.72.08-.72 1.17.08 1.79 1.2 1.79 1.2 1.04 1.78 2.73 1.27 3.4.97.1-.75.41-1.27.75-1.56-2.59-.3-5.3-1.3-5.3-5.76 0-1.27.45-2.31 1.2-3.13-.12-.3-.52-1.48.12-3.08 0 0 .98-.31 3.21 1.2a11.1 11.1 0 0 1 5.85 0c2.23-1.51 3.2-1.2 3.2-1.2.65 1.6.25 2.78.13 3.08a4.5 4.5 0 0 1 1.2 3.13c0 4.48-2.73 5.46-5.32 5.75.42.36.79 1.07.79 2.16v3.2c0 .31.21.67.8.56A11.65 11.65 0 0 0 12 .6Z"/></svg></a>
+      <button id="menu-toggle" aria-label="主导航" aria-controls="menu" aria-expanded="false"><svg class="icon i-menu" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg><svg class="icon i-close" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+    </div>
+  </header>
+  <main class="wrap"><header class="page-head">
+  <time class="signal" datetime="2024-07-15T02:29:33.000Z"><i></i>2024.07.15</time>
+  <h1>《战神4》中的图形学技术——风场和植被交互系统</h1>
+  <div class="meta">
+    <a href="/categories/Computer-Graphics-%E8%AE%A1%E7%AE%97%E6%9C%BA%E5%9B%BE%E5%BD%A2%E5%AD%A6/"><svg class="icon i-folder" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h6l2 3h10v11H3Z"/></svg>Computer Graphics 计算机图形学</a>
+    <a href="/tags/%E6%B8%B8%E6%88%8F%E6%A1%88%E4%BE%8B%E5%88%86%E6%9E%90%E2%80%94%E2%80%94%E6%8A%80%E6%9C%AF%E5%90%91/"># 游戏案例分析——技术向</a>
+  </div>
+</header>
+
+<div class="reading">
+  <aside><details open><summary>文章目录</summary><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#section-1"><span class="toc-text">简单的风力与植被交互系统</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#section-2"><span class="toc-text">《战神4》中的风力与植被交互系统</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%A3%8E%E5%9C%BA%E7%9A%84%E8%A1%A8%E8%BE%BE"><span class="toc-text">风场的表达</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%8E%AF%E5%A2%83%E9%A3%8E%E5%9C%BA"><span class="toc-text">环境风场</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%AF%E4%BA%A4%E4%BA%92%E9%A3%8E%E5%9C%BA"><span class="toc-text">可交互风场</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%A3%8E%E5%9C%BA%E4%BD%9C%E7%94%A8%E7%9A%84%E5%AF%B9%E8%B1%A1"><span class="toc-text">风场作用的对象</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%9F%B3%E9%A2%91"><span class="toc-text">音频</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%B8%83%E6%96%99"><span class="toc-text">布料</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%B2%92%E5%AD%90"><span class="toc-text">粒子</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BD%91%E6%A0%BC"><span class="toc-text">网格</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AF%9B%E5%8F%91%EF%BC%88%E5%A4%B4%E5%8F%91%E3%80%81%E7%9A%AE%E6%AF%9B%E3%80%81%E8%83%A1%E5%AD%90%EF%BC%89"><span class="toc-text">毛发（头发、皮毛、胡子）</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%A7%92%E8%89%B2%E7%A2%B0%E6%92%9E"><span class="toc-text">角色碰撞</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%80%A7%E8%83%BD%E4%BC%98%E5%8C%96"><span class="toc-text">性能优化</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#LOD"><span class="toc-text">LOD</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%BB%91%E8%BE%B9%E4%BF%AE%E5%A4%8D"><span class="toc-text">黑边修复</span></a></li></ol></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#section-3"><span class="toc-text">参考资料 References</span></a></li></ol></details></aside>
+  <article class="prose">
+    <h1 id="section-1">简单的风力与植被交互系统</h1>
+<p>一些基础教程通过自定义顶点着色器实现对植被面片模型的顶点扰动。简单的方法是根据时间对一张噪声纹理进行位移和缩放上的变化。依据遮罩纹理限制顶点变化值，再将变化值附加到原先的顶点位置上，从而实现植被的随风摆动效果。</p>
+<p>至于与植被的交互则是需要记录玩家的行动轨迹Render Texture，根据Render Texture的信息对周围植被做出响应。</p>
+<p>当然这只是简单的植被材质的实现。在此基础上可以做到更为复杂且看起来真实的效果。但是仅仅简单的方法不能满足角色挥砍武器等动作与植被的交互。同时这种实现方法的植被很容易就会感到重复，为玩家带来的代入感就会降低。</p>
+<h1 id="section-2">《战神4》中的风力与植被交互系统</h1>
+<h2 id="风场的表达">风场的表达</h2>
+<p>结合上面提到的植被交互系统的优缺点，《战神4》制作组提出了明确的目标，需要清晰展现随时空变化风力的变化以及玩家交互。</p>
+<p>在深入探讨如何表达风前，我们需要对风有更加深刻的认识。风可以看作一个场，这个场将位置映射到风力，风力自然是有大小和方向的矢量，且这个矢量会随着时间和空间变化。从最直观感受上看，生活中同一个位置的不同时刻风的方向和强弱均在发生变化，而同一时刻的不同位置风力自然也会有所区别。</p>
+<p>理解了现实中的风，再来思考游戏中的风是如何表达的就简单了。《战神4》中的风场可以看作由环境风场与可交互风场两部分共同作用而成。环境风场采取和传统意义风场相近的方式来表示，即通过采样噪声纹理（Noise Texture）获取风力的大小与方向，再将数值输入给植被。可交互风场其实是只存在于玩家周围的一个Box Volume，它会跟随玩家并记录角色——包括玩家和敌人——的一系列行为对周围风场的影响。</p>
+<h3 id="环境风场">环境风场</h3>
+<h4 id="生成用于环境风场的噪声纹理">生成用于环境风场的噪声纹理</h4>
+<p>噪声纹理就是用于描述游戏中的环境风场的。常见的噪声算法有Perlin noise、Voronoi noise、Worley noise等。《战神4》制作组设计了一个多层噪声函数（Fractal Noise Function）（图1）。该函数固定不同参数下噪声纹理的缩放和频率，当参数发生变化时通过对数分箱的方式（Logarithmic Binning）（图2）获取其他噪声纹理并按权重融合，于是便得到了一个参数变化时噪声变化相对平缓逼真的效果。</p>
+<p><img src="https://s2.loli.net/2024/07/15/bKBDZNc4Ao6Xu72.png" alt="图1.多层噪声" title="图1.多层噪声"></p>
+<p><img src="https://s2.loli.net/2024/07/15/usiALCUgRYNXfJv.png" alt="图2.Log Binning" title="图2.Log Binning"></p>
+<h4 id="噪声纹理的循环">噪声纹理的循环</h4>
+<p>当我们得到噪声纹理后，还需要获取噪声纹理的信息。如果只是随时间移动纹理，以实现受到风力影响的效果，这样会有效果重复的缺点。为了解决这样的问题《战神4》加入了三个额外的处理。首先在达到纹理边界时重设采样位置，其次是重设采样位置时需要对结果进行融合处理，最后重设采样位置时不再返回初始位置，而是随机生成一个新的位置并以相同方向和速度移动纹理。这样就获得了看起来随机且没有循环的环境风场。</p>
+<h3 id="可交互风场">可交互风场</h3>
+<h4 id="可交互风场的定义">可交互风场的定义</h4>
+<p>《战神4》将其称作Wind Simulation Volume，其本质是一个Box Volume。这个体积会包裹住玩家的周围环境，在这个范围内将玩家的动作信息写入纹理中。在这里可以使用3D纹理或者多张2D纹理，区别在于3D纹理是连续的，多张2D纹理是离散的，《战神4》使用的是多张2D纹理。通过记录体积内xyz轴风力的信息，将纹理做模糊处理后就可以根据记录的信息做对应的反馈了。</p>
+<p><img src="https://s2.loli.net/2024/07/15/u5iEhVnC7SPopLR.jpg" alt="图3. Wind Simulation Volume" title="图3. Wind Simulation Volume"></p>
+<p><img src="https://s2.loli.net/2024/07/15/gBdWASs4ExpLC3H.jpg" alt="图4. 使用纹理记录可交互风场信息" title="图4. 使用纹理记录可交互风场信息"></p>
+<h4 id="影响风场的风力产生器">影响风场的风力产生器</h4>
+<p>下面先解决如何记录信息到纹理的问题。《战神4》定义了三种类型的基础几何体，分别是球体、圆柱体、圆锥体。另外定义了四种风力模式，通过修改这些几何体的旋转、位置再根据风力模式就能获得响应的风力信息。四种模式分别是：直线（Directional）、扩散（Omni）、漩涡（Vortex）、触发（Wake Motor）。直线模式与风力的方向相同，扩散模式以形状中心向四周扩散，漩涡模式围绕形状中心旋转，触发模式就是据速度动态调整风力大小，通常是其他模式叠加起来完成的效果。</p>
+<h2 id="风场作用的对象">风场作用的对象</h2>
+<h3 id="音频">音频</h3>
+<p>音频方面的反馈是通过WWISE音频系统实现的。《战神4》开放了风力速度等参数，音频发射器会接收这些参数，根据WWISE系统的属性实现不同的混音效果，从而实现类似多普勒效应的效果。</p>
+<h3 id="布料">布料</h3>
+<p>虽然这部分的工作并没有应用到最后的发行版中，但却进行了相关的实践工作。具体的实现是每块布料会拿到作用于当前布料的大小，然后将力分配到每个顶点上，再投影到顶点法向量上，最后顶点更新位置。其实本质和布料模拟中的欧拉法大致相近，都是通过分析力然后计算速度更新位置。替代的这一做法是使用预先设定好的布料动画，或者将布料算作网格一类的反馈中。</p>
+<h3 id="粒子">粒子</h3>
+<p>粒子只会受到可交互风场的影响，每个粒子会采样其位置下的风速和风向，每帧计算粒子的冲击力使得风速与粒子速度同步。另外还需要根据风速缩放粒子噪声的扰动参数。</p>
+<h3 id="网格">网格</h3>
+<p>这部分可以从两个方面和五个组件介绍。</p>
+<p><img src="https://s2.loli.net/2024/07/15/WAH2o3xXMCZhyB5.png" alt="图5.美术技术任务分配" title="图5.美术技术任务分配"></p>
+<h4 id="美术部分">美术部分</h4>
+<p>美术的主要职责是提供顶点数据和不同植被的相应参数。</p>
+<h5 id="顶点数据">顶点数据</h5>
+<p>美术需要提供植被的遮罩数据以及面片模型的顶点数据。<br>
+<img src="https://s2.loli.net/2024/07/15/zmiKyNHMQTWFPbG.png" alt="图6.顶点数据" title="图6.顶点数据"></p>
+<h5 id="模型参数">模型参数</h5>
+<p>模型数据则十分繁杂。对非树木类的模型参数有密度（Density）、运动影响因子（Movement Scale）、弯曲（Bend）、拉伸（Stretch）、刚度（Stiffness）、摆动弹力（Sway Spring）、摆动阻尼（Sway Dampen）。对于树木类的模型在此基础上还有树木模式（Tree Mode）、树木弯曲度（Tree Bend）、树木运动影响因子（Tree Movement Scale）、树叶延迟（Tree Leaf Lag）。</p>
+<h4 id="技术部分">技术部分</h4>
+<p>技术部分需要在顶点着色器中处理顶点数据，并根据植被参数进行顶点的偏移。在计算着色器中则需要根据参数和给定的纹理计算不同植物的分布，并通过GPU Instance实例化大量的植被。</p>
+<h5 id="顶点着色器">顶点着色器</h5>
+<p><strong>密度（Density）</strong> 两个密度参数，一个控制高速时的密度，一个作用于低速时的模型形态。</p>
+<p><strong>运动影响因子（Movement Scale）</strong> 距离原始顶点位置的缩放。</p>
+<p><strong>弯曲（Bend）</strong> 控制植被弯曲时的形态。</p>
+<p><strong>拉伸（Stretch）</strong> 拉伸前记录原长，将位移量加到顶点位置上，在线性插值到原长，依次替代了对面片做旋转的复杂运算。拉伸系数影响这一步线性插值的大小。</p>
+<p><strong>刚度（Stiffness）</strong> 与布料中的刚度相同，越高植物看起来越硬。</p>
+<p><strong>摆动弹力（Sway Spring）</strong> 和<strong>摆动阻尼（Sway Dampen）</strong> 决定拉伸回原长时的作用力。</p>
+<p><strong>树木模式（Tree Mode）</strong> 开启则会使树干受到风的影响。</p>
+<p><strong>树木弯曲度（Tree Bend）</strong> 作用同前文的Bend参数，控制树木的弯曲程度。</p>
+<p><strong>树木运动影响因子（Tree Movement Scale）</strong> 作用同前文的Movement Scale参数，控制距离原始顶点位置的缩放。</p>
+<p><strong>树叶延迟（Tree Leaf Lag）</strong> 当树叶停止受到风的作用后，树叶回到原位后还会有些许晃动。当该参数越大晃动时间越长幅度越大。</p>
+<h5 id="计算着色器">计算着色器</h5>
+<p>计算着色器的主要任务就是生成环境风场的噪声纹理，并对其进行采样。主要就是依据前文所述方法进行采样，当采样位置到达纹理边界时，随机更新采样位置的坐标，并融合初始和结束位置的采样结果，以相同的方向和速度改变纹理的偏移量。有时采样点会有多个，于是可以使用Flow Mapping令其它采样点跟随某个采样点共同移动。但当采样点的移动速度不同时会造成明显的视觉错误。这是由于偏移量的改变速度不同造成的重设采样位置时刻不同导致的。解决这一问题是控制不同位移速度的采样点在淡出时的速度使得最终在统一时刻更新采样位置。</p>
+<h5 id="实例化">实例化</h5>
+<p>使用HLSL的DrawIndexInstanced直接绘制植被模型以及人物头发。避免了实时渲染时CPU不断向GPU传输数据的费时过程。</p>
+<h3 id="毛发（头发、皮毛、胡子）">毛发（头发、皮毛、胡子）</h3>
+<p>对于头发来说，给定了几个在角色头皮上的锚点（不是网格顶点），将风力对顶点的偏移量赋给锚点的偏移量，然后再单位化。还有两种方法就是通过对网格顶点的移动实现头发的飘动，或者将前两个方法融合使用。</p>
+<p>对于皮毛来说，大体和头发相近，但在单位化时需要对所有面片模型进行单位化。</p>
+<p>对于胡子来说，一个角色的胡子由多个面片模型组成，不同的面片模型具有不同的参数。在受风力影响时与皮毛是相近的处理过程。</p>
+<h2 id="角色碰撞">角色碰撞</h2>
+<p>《战神4》尝试了多种角色碰撞方案，记录角色行动轨迹，记录双脚轨迹等，但效果都不尽如人意。单纯记录角色行动轨迹会有台阶处的植被没有碰撞却发生碰撞反馈的情况，记录双脚轨迹则十分消耗性能且对翻滚动作没有反馈。于是想到了记录深度和行动轨迹结合的方法。</p>
+<p>一张纹理使用两个通道，一个用于记录当前走过的深度，一个用来记录深度的淡出（图7）。对发生碰撞的草会向碰撞的方向偏移其顶点然后进行单位化，和上面提到的Stretch参数影响植被模型的过程相同。</p>
+<p>对于大型角色和主要角色，碰撞体使用简化的多边形，小型角色使用其原本的网格碰撞体</p>
+<p><img src="https://s2.loli.net/2024/07/15/xMhmpfLCkXn3ISr.jpg" alt="图7.角色运动轨迹纹理示意（右侧白色是淡出深度，红色是实时深度）" title="图7.角色运动轨迹纹理示意（右侧白色是淡出深度，红色是实时深度）"></p>
+<h2 id="性能优化">性能优化</h2>
+<h3 id="LOD">LOD</h3>
+<p>主要介绍了植被的LOD。当植被与摄像机距离远时使用低面片组成的植被，距离近时过渡到高面片的植被模型[9]。</p>
+<p>这里运用了Card Cluster技术，通过程序化的方式构建不同层次细节面片模型。可以将6面的植被模型压缩到了2。构建方法如下：</p>
+<p><strong>A．</strong> 检测空间中所有的面<br>
+<strong>B．</strong> 将距离较近的面投影到同一面上<br>
+<strong>C．</strong> 面积最大且对其他面弯曲最小的面为下一层次的主面<br>
+<strong>D．</strong> 回到A直到面片数达到限制</p>
+<p><img src="https://s2.loli.net/2024/07/15/mtufkeE8HwAGSqI.png" alt="图8.构建面片模型" title="图8.构建面片模型"></p>
+<h3 id="黑边修复">黑边修复</h3>
+<p>通常的做法是在原图像基础上进行扩大模糊。虽然效果很好但速度比较慢，边缘还会有颜色偏差，玩家一般也不会注意到。</p>
+<p>《战神4》选用的方法名为Mip Flooding。首先对纹理做Mip处理直到只有一个像素颜色，并记录这一过程中所有的压缩纹理。然后根据原图的alpha值进行筛选，对小于某一alpha的位置替换为对应的压缩纹理的颜色，得到的是四周经过压缩而中间清晰的纹理。这样的速度快，且压缩得比模糊处理好，占用的空间资源更少。</p>
+<h1 id="section-3">参考资料 References</h1>
+<p>[1] <a target="_blank" rel="noopener" href="https://www.bilibili.com/video/BV1DF411H7W6/">SeanFeeley. Interactive Wind and Vegetation in GodofWar[R]. SMS:GDC, 2019.</a><br>
+[2] Xavier Décoret, Frédo Durand, François X. Sillion, 等. Billboard Clouds for Extreme Model Simplification[J]. HAL Open Science, 2010(1).<br>
+[3] <a target="_blank" rel="noopener" href="https://www.jianshu.com/p/99f4775c93b9">球谐函数、编解码球谐系数，以及对Light Probe的重建和压缩 - 简书 (jianshu.com)</a><br>
+[4] <a target="_blank" rel="noopener" href="https://yangwc.com/2021/06/12/SSR/">高质量实时渲染：实时全局光照 | YangWC’s Blog</a><br>
+[5] <a target="_blank" rel="noopener" href="https://blog.csdn.net/toughbro/article/details/96724936">[gdc19]《战神4》的风力&amp;植被交互系统_战神 gdc分享-CSDN博客</a></p>
+    <p class="license">Dingxin Liu · <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a></p>
+    <nav class="neighbors" aria-label="相邻文章">
+      <a href="/2024/07/19/C&amp;CPP%E5%9F%BA%E7%A1%80/">← C/C++ 基础汇总</a>
+      <a href="/2024/07/15/%E3%80%8A%E6%88%98%E7%A5%9E4%E3%80%8B%E4%B8%AD%E7%9A%84%E5%9B%BE%E5%BD%A2%E5%AD%A6%E6%8A%80%E6%9C%AF%E2%80%94%E2%80%94%E5%85%A8%E5%B1%80%E5%85%89%E7%85%A7/">《战神4》中的图形学技术——全局光照 →</a>
+    </nav>
+  </article>
+</div>
+
+</main>
+  <footer class="wrap">
+    <span>© 2026 Dingxin Liu</span>
+    <nav aria-label="联系我">
+      
+        <a href="mailto:652984677@qq.com" target="_blank" rel="noopener">Email</a>
+      
+        <a href="https://www.zhihu.com/people/euphonium-56" target="_blank" rel="noopener">知乎</a>
+      
+        <a href="https://space.bilibili.com/93619145" target="_blank" rel="noopener">Bilibili</a>
+      
+        <a href="https://s2.loli.net/2024/07/15/BNucg9Kbel1Uxn2.jpg" target="_blank" rel="noopener">微信</a>
+      
+    </nav>
+    <a href="#top" aria-label="回到顶部"><svg class="icon i-up" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V3m-7 7 7-7 7 7"/></svg></a>
+  </footer>
+  <dialog id="search" aria-label="搜索文章" data-index="/search.xml">
+    <form method="dialog"><svg class="icon i-search" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.25"/><path d="m16 16 5 5"/></svg><input autofocus type="search" placeholder="搜索文章、分类或标签" aria-label="搜索文章、分类或标签"><button aria-label="关闭搜索"><svg class="icon i-close" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button></form>
+    <div class="results" aria-live="polite"></div>
+  </dialog>
+</body>
+</html>

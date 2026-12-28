@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN" id="top">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>《图形特效编程》课堂记录01 · Derek&#39;s Blog</title>
+  <meta name="author" content="Dingxin Liu">
+  <meta name="description" content="记录图形学、游戏开发与计算机科学的学习笔记。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="《图形特效编程》课堂记录01">
+<meta property="og:url" content="https://derekliu.cc/2024/09/03/%E3%80%8A%E5%9B%BE%E5%BD%A2%E7%89%B9%E6%95%88%E7%BC%96%E7%A8%8B%E3%80%8B%E8%AF%BE%E5%A0%82%E8%AE%B0%E5%BD%95/%E3%80%8A%E5%9B%BE%E5%BD%A2%E7%89%B9%E6%95%88%E7%BC%96%E7%A8%8B%E3%80%8B%E8%AF%BE%E5%A0%82%E8%AE%B0%E5%BD%9501/">
+<meta property="og:site_name" content="Derek&#39;s Blog">
+<meta property="og:description" content="记录图形学、游戏开发与计算机科学的学习笔记。">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2024-09-03T15:41:30.000Z">
+<meta property="article:modified_time" content="2026-12-28T16:10:57.305Z">
+<meta property="article:author" content="Dingxin Liu">
+<meta property="article:tag" content="课堂记录">
+<meta property="article:tag" content="图形学">
+<meta name="twitter:card" content="summary">
+  <link rel="canonical" href="https://derekliu.cc/2024/09/03/%E3%80%8A%E5%9B%BE%E5%BD%A2%E7%89%B9%E6%95%88%E7%BC%96%E7%A8%8B%E3%80%8B%E8%AF%BE%E5%A0%82%E8%AE%B0%E5%BD%95/%E3%80%8A%E5%9B%BE%E5%BD%A2%E7%89%B9%E6%95%88%E7%BC%96%E7%A8%8B%E3%80%8B%E8%AF%BE%E5%A0%82%E8%AE%B0%E5%BD%9501/">
+  <link rel="icon" href="/d.svg" type="image/svg+xml">
+  <script>try {document.documentElement.dataset.mode = localStorage.getItem('mode') || 'light'} catch {}</script>
+  <link rel="stylesheet" href="/phosphor.css">
+  <script src="/site.js" defer></script>
+<meta name="generator" content="Hexo 7.3.0"></head>
+<body>
+  <header class="mast wrap">
+    <a class="brand" href="/"><img src="/d.svg" alt="" width="31" height="31">Derek Liu</a>
+    <nav id="menu" aria-label="主导航">
+      
+        <a href="/" >首页</a>
+      
+        <a href="/archives/" >归档</a>
+      
+        <a href="/categories/" >分类</a>
+      
+        <a href="/tags/" >标签</a>
+      
+      <a href="/file/%E4%B8%AD%E5%9B%BD%E4%BC%A0%E5%AA%92%E5%A4%A7%E5%AD%A6%E5%88%98%E9%BC%8E%E6%96%B0%E7%AE%80%E5%8E%86.pdf" target="_blank" rel="noopener">简历<svg class="icon i-arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
+    </nav>
+    <div class="tools">
+      <button id="search-open" aria-label="搜索文章" title="搜索文章 ( / )"><svg class="icon i-search" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.25"/><path d="m16 16 5 5"/></svg></button>
+      <button id="mode" aria-label="切换深浅主题" title="切换深浅主题"><svg class="icon i-moon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 13a9 9 0 1 1-10-10 7.6 7.6 0 0 0 10 10Z"/></svg><svg class="icon i-sun" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button>
+      <a class="github" href="https://github.com/LiuTengo" target="_blank" rel="noopener" aria-label="GitHub"><svg class="icon i-github" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" d="M12 .6a11.65 11.65 0 0 0-3.68 22.7c.58.1.8-.25.8-.56v-2.16c-3.24.7-3.93-1.37-3.93-1.37-.53-1.35-1.3-1.71-1.3-1.71-1.06-.73.08-.72.08-.72 1.17.08 1.79 1.2 1.79 1.2 1.04 1.78 2.73 1.27 3.4.97.1-.75.41-1.27.75-1.56-2.59-.3-5.3-1.3-5.3-5.76 0-1.27.45-2.31 1.2-3.13-.12-.3-.52-1.48.12-3.08 0 0 .98-.31 3.21 1.2a11.1 11.1 0 0 1 5.85 0c2.23-1.51 3.2-1.2 3.2-1.2.65 1.6.25 2.78.13 3.08a4.5 4.5 0 0 1 1.2 3.13c0 4.48-2.73 5.46-5.32 5.75.42.36.79 1.07.79 2.16v3.2c0 .31.21.67.8.56A11.65 11.65 0 0 0 12 .6Z"/></svg></a>
+      <button id="menu-toggle" aria-label="主导航" aria-controls="menu" aria-expanded="false"><svg class="icon i-menu" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg><svg class="icon i-close" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+    </div>
+  </header>
+  <main class="wrap"><header class="page-head">
+  <time class="signal" datetime="2024-09-03T15:41:30.000Z"><i></i>2024.09.03</time>
+  <h1>《图形特效编程》课堂记录01</h1>
+  <div class="meta">
+    <a href="/categories/%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/"><svg class="icon i-folder" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h6l2 3h10v11H3Z"/></svg>学习笔记</a>
+    <a href="/tags/%E8%AF%BE%E5%A0%82%E8%AE%B0%E5%BD%95/"># 课堂记录</a><a href="/tags/%E5%9B%BE%E5%BD%A2%E5%AD%A6/"># 图形学</a>
+  </div>
+</header>
+
+<div class="reading">
+  <aside><details open><summary>文章目录</summary><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#section-1"><span class="toc-text">光栅化渲染管线中几个主要阶段的重要任务</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#VertexShader"><span class="toc-text">VertexShader</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#Rasterization"><span class="toc-text">Rasterization</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#FragmentShader"><span class="toc-text">FragmentShader</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9B%BE%E5%83%8F%E6%B7%B7%E5%90%88%E9%98%B6%E6%AE%B5"><span class="toc-text">图像混合阶段</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#section-2"><span class="toc-text">Unity Shader 结构</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#section-3"><span class="toc-text">有向无环图 Directed Acyclic Graph, DGA</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#section-4"><span class="toc-text">法线的坐标系转换</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%BA%E4%BB%80%E4%B9%88%E9%9D%9E%E7%AD%89%E6%AF%94%E5%8F%98%E6%8D%A2%E4%BC%9A%E4%BD%BF%E6%B3%95%E7%BA%BF%E4%B8%8D%E5%86%8D%E5%9E%82%E7%9B%B4%E4%BA%8E%E6%A8%A1%E5%9E%8B%E8%A1%A8%E9%9D%A2"><span class="toc-text">为什么非等比变换会使法线不再垂直于模型表面</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AF%B9%E6%B3%95%E7%BA%BF%E5%81%9A%E5%8F%98%E6%8D%A2%E7%9A%84%E6%AD%A3%E7%A1%AE%E6%96%B9%E6%B3%95"><span class="toc-text">对法线做变换的正确方法</span></a></li></ol></li></ol></details></aside>
+  <article class="prose">
+    <p>第一次课（2024.9.3）费广正老师为大家重新概括了一下光栅化渲染光线的流程。<br>
+其中涉及到了一些小要点和比较有趣的问题，这里记录一下。</p>
+<h1 id="section-1">光栅化渲染管线中几个主要阶段的重要任务</h1>
+<h2 id="VertexShader">VertexShader</h2>
+<pre><code>顶点着色器主要负责**坐标系的转换**。将模型顶点数据从本地坐标经过MVP矩阵变换到世界空间World Space（裁剪空间Clip Space、屏幕空间 Screen Spcae等）
+</code></pre>
+<h2 id="Rasterization">Rasterization</h2>
+<pre><code>光栅化是对三角面片的离散化处理。光栅化主要有两个任务，分别是
+</code></pre>
+<ul>
+<li>填充 填充屏幕中的像素颜色</li>
+<li>插值<br>
+两个层面：<br>
+1）对像素点间的颜色进行线性插值（Breshanm画线算法，双线性插值）<br>
+2）对顶点数据进行插值（颜色、法线、深度等，但<strong>纹理坐标除外</strong>，因为近大远小，不同深度的模型纹理坐标有差距）</li>
+</ul>
+<h2 id="FragmentShader">FragmentShader</h2>
+<p>计算光照（直接光照+间接光照 = 全局光照），根据光照模型进行着色。</p>
+<h2 id="图像混合阶段">图像混合阶段</h2>
+<p>可能会有同一像素有不同颜色缓冲的结果，此时需要根据先前设置的方法进行颜色融合（例如Blend One One等）</p>
+<h1 id="section-2">Unity Shader 结构</h1>
+<p>SubShader不是Shader的子。<br>
+SubShader的执行过程：不是选择，而是自上至下按顺序检查当前的硬件条件是否支持当前的SubShader，若支持则执行，否则检查下一SubShader直到进入FallBack调用Unity默认的Shader。</p>
+<h1 id="section-3">有向无环图 Directed Acyclic Graph, DGA</h1>
+<p><a target="_blank" rel="noopener" href="https://blog.csdn.net/wireless_com/article/details/119306172">https://blog.csdn.net/wireless_com/article/details/119306172</a></p>
+<h1 id="section-4">法线的坐标系转换</h1>
+<p>参考：<br>
+<a target="_blank" rel="noopener" href="https://blog.csdn.net/zhetianyun/article/details/103054640">https://blog.csdn.net/zhetianyun/article/details/103054640</a></p>
+<p>以Unity Shader为例，在将顶点法线转换到世界空间坐标系时需要乘以float(3x3)unity_WorldToObject矩阵，而不是M变换矩阵。</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line">// Transforms normal from object to world space</span><br><span class="line">inline float3 UnityObjectToWorldNormal( in float3 norm )</span><br><span class="line">&#123;</span><br><span class="line">#ifdef UNITY_ASSUME_UNIFORM_SCALING</span><br><span class="line">    return UnityObjectToWorldDir(norm);</span><br><span class="line">#else</span><br><span class="line">    // mul(IT_M, norm) =&gt; mul(norm, I_M) =&gt; &#123;dot(norm, I_M.col0), dot(norm, I_M.col1), dot(norm, I_M.col2)&#125;</span><br><span class="line">    return normalize(mul(norm, (float3x3)unity_WorldToObject));</span><br><span class="line">#endif</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>下面来解释一下为什么。</p>
+<h2 id="为什么非等比变换会使法线不再垂直于模型表面">为什么非等比变换会使法线不再垂直于模型表面</h2>
+<p><strong>结论：<strong>如果使用M变换矩阵变换法向量，则非等比缩放变换会使变换后的法向量不再垂直于模型表面。<br>
+下面给出一个小证明：<br>
+以一个三角面片为例，假设两条边的向量为$ \vec a , \vec b$，则三角面片的法向量为$ \vec n = normalize(\vec a \times \vec b) $。<br>
+我们只对三角面片做缩放变换。假设该矩阵M为<br>
+$$ \begin{bmatrix}<br>
+{s_{1}}&amp;{0}&amp;{0}&amp;{1}\<br>
+{0}&amp;{s_{2}}&amp;{0}&amp;{1}\<br>
+{0}&amp;{0}&amp;{s_{3}}&amp;{1}\<br>
+{0}&amp;{0}&amp;{0}&amp;{1}\<br>
+\end{bmatrix}$$<br>
+对于</strong>等比变换</strong>，$ s_{1} = s_{2} = s_{3} $使用经过缩放的两条边做叉乘得到缩放后的法向量$ \vec n^{'} = normalize(s\vec a \times s\vec b) $，可以发现缩放后的法向量和原法向量做缩放变换后相等。<br>
+对于<strong>非等比变换</strong>，使用经过缩放的两条边做叉乘得到缩放后的法向量，可以发现缩放后的法向量和原法向量做相同缩放变换后的变换不相等。</p>
+<h2 id="对法线做变换的正确方法">对法线做变换的正确方法</h2>
+<p><a target="_blank" rel="noopener" href="https://blog.csdn.net/zhetianyun/article/details/103054640">https://blog.csdn.net/zhetianyun/article/details/103054640</a><br>
+对于切线可以使用</p>
+    <p class="license">Dingxin Liu · <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a></p>
+    <nav class="neighbors" aria-label="相邻文章">
+      <a href="/2024/09/10/%E3%80%8A%E5%9B%BE%E5%BD%A2%E7%89%B9%E6%95%88%E7%BC%96%E7%A8%8B%E3%80%8B%E8%AF%BE%E5%A0%82%E8%AE%B0%E5%BD%95/%E3%80%8A%E5%9B%BE%E5%BD%A2%E7%89%B9%E6%95%88%E7%BC%96%E7%A8%8B%E3%80%8B%E8%AF%BE%E5%A0%82%E8%AE%B0%E5%BD%9502/">← 《图形特效编程》课堂记录02</a>
+      <a href="/2024/08/28/%E8%AE%A1%E7%AE%97%E6%9C%BA%E5%9F%BA%E7%A1%80/%E7%AE%97%E6%B3%95/%E5%8A%9B%E6%89%A3%E4%BB%A3%E7%A0%81%E9%9A%8F%E6%83%B3%E5%BD%95/%E5%8A%9B%E6%89%A3%E4%BB%A3%E7%A0%81%E9%9A%8F%E6%83%B3%E5%BD%95%E2%80%94%E2%80%94%E4%BA%8C%E5%8F%89%E6%A0%91/">力扣代码随想录——二叉树 →</a>
+    </nav>
+  </article>
+</div>
+
+  <script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']]},svg:{fontCache:'local'},options:{enableMenu:false}}</script>
+  <script defer src="/vendor/mathjax/tex-svg-full.js"></script>
+
+</main>
+  <footer class="wrap">
+    <span>© 2026 Dingxin Liu</span>
+    <nav aria-label="联系我">
+      
+        <a href="mailto:652984677@qq.com" target="_blank" rel="noopener">Email</a>
+      
+        <a href="https://www.zhihu.com/people/euphonium-56" target="_blank" rel="noopener">知乎</a>
+      
+        <a href="https://space.bilibili.com/93619145" target="_blank" rel="noopener">Bilibili</a>
+      
+        <a href="https://s2.loli.net/2024/07/15/BNucg9Kbel1Uxn2.jpg" target="_blank" rel="noopener">微信</a>
+      
+    </nav>
+    <a href="#top" aria-label="回到顶部"><svg class="icon i-up" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V3m-7 7 7-7 7 7"/></svg></a>
+  </footer>
+  <dialog id="search" aria-label="搜索文章" data-index="/search.xml">
+    <form method="dialog"><svg class="icon i-search" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.25"/><path d="m16 16 5 5"/></svg><input autofocus type="search" placeholder="搜索文章、分类或标签" aria-label="搜索文章、分类或标签"><button aria-label="关闭搜索"><svg class="icon i-close" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button></form>
+    <div class="results" aria-live="polite"></div>
+  </dialog>
+</body>
+</html>

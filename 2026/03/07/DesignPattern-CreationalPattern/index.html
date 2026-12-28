@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-CN" id="top">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>DesignPattern_CreationalPattern · Derek&#39;s Blog</title>
+  <meta name="author" content="Dingxin Liu">
+  <meta name="description" content="记录图形学、游戏开发与计算机科学的学习笔记。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="DesignPattern_CreationalPattern">
+<meta property="og:url" content="https://derekliu.cc/2026/03/07/DesignPattern-CreationalPattern/">
+<meta property="og:site_name" content="Derek&#39;s Blog">
+<meta property="og:description" content="记录图形学、游戏开发与计算机科学的学习笔记。">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-03-07T11:49:45.000Z">
+<meta property="article:modified_time" content="2026-12-28T16:10:57.282Z">
+<meta property="article:author" content="Dingxin Liu">
+<meta property="article:tag" content="设计模式">
+<meta name="twitter:card" content="summary">
+  <link rel="canonical" href="https://derekliu.cc/2026/03/07/DesignPattern-CreationalPattern/">
+  <link rel="icon" href="/d.svg" type="image/svg+xml">
+  <script>try {document.documentElement.dataset.mode = localStorage.getItem('mode') || 'light'} catch {}</script>
+  <link rel="stylesheet" href="/phosphor.css">
+  <script src="/site.js" defer></script>
+<meta name="generator" content="Hexo 7.3.0"></head>
+<body>
+  <header class="mast wrap">
+    <a class="brand" href="/"><img src="/d.svg" alt="" width="31" height="31">Derek Liu</a>
+    <nav id="menu" aria-label="主导航">
+      
+        <a href="/" >首页</a>
+      
+        <a href="/archives/" >归档</a>
+      
+        <a href="/categories/" >分类</a>
+      
+        <a href="/tags/" >标签</a>
+      
+      <a href="/file/%E4%B8%AD%E5%9B%BD%E4%BC%A0%E5%AA%92%E5%A4%A7%E5%AD%A6%E5%88%98%E9%BC%8E%E6%96%B0%E7%AE%80%E5%8E%86.pdf" target="_blank" rel="noopener">简历<svg class="icon i-arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
+    </nav>
+    <div class="tools">
+      <button id="search-open" aria-label="搜索文章" title="搜索文章 ( / )"><svg class="icon i-search" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.25"/><path d="m16 16 5 5"/></svg></button>
+      <button id="mode" aria-label="切换深浅主题" title="切换深浅主题"><svg class="icon i-moon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 13a9 9 0 1 1-10-10 7.6 7.6 0 0 0 10 10Z"/></svg><svg class="icon i-sun" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button>
+      <a class="github" href="https://github.com/LiuTengo" target="_blank" rel="noopener" aria-label="GitHub"><svg class="icon i-github" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" d="M12 .6a11.65 11.65 0 0 0-3.68 22.7c.58.1.8-.25.8-.56v-2.16c-3.24.7-3.93-1.37-3.93-1.37-.53-1.35-1.3-1.71-1.3-1.71-1.06-.73.08-.72.08-.72 1.17.08 1.79 1.2 1.79 1.2 1.04 1.78 2.73 1.27 3.4.97.1-.75.41-1.27.75-1.56-2.59-.3-5.3-1.3-5.3-5.76 0-1.27.45-2.31 1.2-3.13-.12-.3-.52-1.48.12-3.08 0 0 .98-.31 3.21 1.2a11.1 11.1 0 0 1 5.85 0c2.23-1.51 3.2-1.2 3.2-1.2.65 1.6.25 2.78.13 3.08a4.5 4.5 0 0 1 1.2 3.13c0 4.48-2.73 5.46-5.32 5.75.42.36.79 1.07.79 2.16v3.2c0 .31.21.67.8.56A11.65 11.65 0 0 0 12 .6Z"/></svg></a>
+      <button id="menu-toggle" aria-label="主导航" aria-controls="menu" aria-expanded="false"><svg class="icon i-menu" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg><svg class="icon i-close" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+    </div>
+  </header>
+  <main class="wrap"><header class="page-head">
+  <time class="signal" datetime="2026-03-07T11:49:45.000Z"><i></i>2026.03.07</time>
+  <h1>DesignPattern_CreationalPattern</h1>
+  <div class="meta">
+    <a href="/categories/%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F/"><svg class="icon i-folder" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h6l2 3h10v11H3Z"/></svg>设计模式</a>
+    <a href="/tags/%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F/"># 设计模式</a>
+  </div>
+</header>
+
+<div class="reading">
+  <aside><details open><summary>文章目录</summary><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#section-1"><span class="toc-text">创建型模式</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B7%A5%E5%8E%82%E6%96%B9%E6%B3%95%E6%A8%A1%E5%BC%8F"><span class="toc-text">工厂方法模式</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BC%98%E7%82%B9"><span class="toc-text">优点</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BC%BA%E7%82%B9"><span class="toc-text">缺点</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%BA%94%E7%94%A8"><span class="toc-text">应用</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%8A%BD%E8%B1%A1%E5%B7%A5%E5%8E%82%E6%A8%A1%E5%BC%8F"><span class="toc-text">抽象工厂模式</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BC%98%E7%82%B9-2"><span class="toc-text">优点</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BC%BA%E7%82%B9-2"><span class="toc-text">缺点</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%BA%94%E7%94%A8-2"><span class="toc-text">应用</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8D%95%E4%BE%8B%E6%A8%A1%E5%BC%8F"><span class="toc-text">单例模式</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BC%98%E7%82%B9-3"><span class="toc-text">优点</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BC%BA%E7%82%B9-3"><span class="toc-text">缺点</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%BA%94%E7%94%A8-3"><span class="toc-text">应用</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8E%9F%E5%9E%8B%E6%A8%A1%E5%BC%8F"><span class="toc-text">原型模式</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BC%98%E7%82%B9-4"><span class="toc-text">优点</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BC%BA%E7%82%B9-4"><span class="toc-text">缺点</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%BA%94%E7%94%A8-4"><span class="toc-text">应用</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%BB%BA%E9%80%A0%E8%80%85%E6%A8%A1%E5%BC%8F"><span class="toc-text">建造者模式</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BC%98%E7%82%B9-5"><span class="toc-text">优点</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BC%BA%E7%82%B9-5"><span class="toc-text">缺点</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%BA%94%E7%94%A8-5"><span class="toc-text">应用</span></a></li></ol></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#section-2"><span class="toc-text">讨论</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%A6%82%E4%BD%95%E9%81%BF%E5%85%8D%E8%BF%87%E5%BA%A6%E4%BE%9D%E8%B5%96%E5%8D%95%E4%BE%8B"><span class="toc-text">如何避免过度依赖单例</span></a></li></ol></li></ol></details></aside>
+  <article class="prose">
+    <h1 id="section-1">创建型模式</h1>
+<p>创建型模式主要关注于<strong>如何构建物体对象</strong>，包括：</p>
+<ul>
+<li><strong>工厂方法模式</strong>（Factory Method Pattern）—— 封装对象创建逻辑</li>
+<li><strong>抽象工厂模式</strong>（Abstract Factory Pattern）—— 创建一整套相关对象的创建逻辑</li>
+<li><strong>单例模式</strong>（Singleton Pattern） —— 保证某个类只有一个实例，并提供全局访问点</li>
+<li><strong>原型模式</strong>（Prototype Pattern）—— 复制已有对象，而不是创建新对象</li>
+<li><strong>建造者模式</strong>（Builder Pattern）—— 分步骤构建复杂对象</li>
+</ul>
+<h2 id="工厂方法模式">工厂方法模式</h2>
+<p>目标：<strong>封装对象的创建逻辑</strong>，避免new之后的繁琐操作<br>
+要创建的目标类（工厂产品）统一实现产品接口，工厂类中声明不同的创建函数，内部调用产品的创建接口，并返回产品对象。</p>
+<h3 id="优点">优点</h3>
+<ul>
+<li>符合 开闭原则（软件实体（类、模块、函数等）应该对扩展开放，对修改关闭。即在不更改底层的情况下，尽可能地拓展系统功能）</li>
+<li>隐藏对象创建逻辑</li>
+<li>降低耦合</li>
+</ul>
+<h3 id="缺点">缺点</h3>
+<ul>
+<li>类数量增加</li>
+<li>结构变复杂</li>
+</ul>
+<h3 id="应用">应用</h3>
+<p>枪械发射子弹——枪械为工厂，子弹为产品</p>
+<h2 id="抽象工厂模式">抽象工厂模式</h2>
+<p>目标：<strong>提供创建一套相关对象的逻辑</strong><br>
+提供创建一整套相关对象（产品族）的接口，而无需指定具体类。</p>
+<h3 id="优点-2">优点</h3>
+<ul>
+<li>保证产品兼容</li>
+<li>易于替换产品族</li>
+<li>隔离具体类</li>
+</ul>
+<h3 id="缺点-2">缺点</h3>
+<ul>
+<li>增加新产品困难</li>
+<li>结构复杂</li>
+</ul>
+<h3 id="应用-2">应用</h3>
+<p>玩家/敌人阵营创建不同类型的士兵——根据阵营实现两种工厂，人类阵营可以生产战士、弓箭手…；敌人可以生成骷髅战士、哥布林弓箭手…</p>
+<h2 id="单例模式">单例模式</h2>
+<p>目标：<strong>保证某个类只有一个实例，并提供全局访问点</strong><br>
+为了实现全局只有一个类的实例，需要将单例类的构造函数、赋值构造函数、拷贝构造函数等都禁用。外部通过一个get_instance函数获得单例对象。</p>
+<h3 id="优点-3">优点</h3>
+<ul>
+<li>保证唯一实例</li>
+<li>方便访问</li>
+<li>避免重复创建</li>
+</ul>
+<h3 id="缺点-3">缺点</h3>
+<ul>
+<li>全局状态容易导致耦合</li>
+<li>不利于单元测试</li>
+<li>滥用会变成“上帝对象”（功能过于集中）</li>
+</ul>
+<h3 id="应用-3">应用</h3>
+<p>一些有生命周期的、需要创建与销毁的管理器，如GameInstance、AudioManager等。</p>
+<h2 id="原型模式">原型模式</h2>
+<p>目标：将已有对象作为模板，复制该对象。</p>
+<h3 id="优点-4">优点</h3>
+<ul>
+<li>创建效率高</li>
+<li>减少复杂初始化</li>
+<li>支持动态对象复制</li>
+</ul>
+<h3 id="缺点-4">缺点</h3>
+<ul>
+<li>需要实现 clone</li>
+<li>深拷贝复杂</li>
+</ul>
+<h3 id="应用-4">应用</h3>
+<p>通过Prefab创建实例；<br>
+通过蓝图创建实例；</p>
+<h2 id="建造者模式">建造者模式</h2>
+<p>目标：分步骤构建复杂的对象，避免new时堆积参数列表。</p>
+<h3 id="优点-5">优点</h3>
+<ul>
+<li>清晰的构建过程</li>
+<li>可复用构建流程</li>
+<li>支持不同表示</li>
+</ul>
+<h3 id="缺点-5">缺点</h3>
+<ul>
+<li>代码结构复杂</li>
+<li>类数量增加</li>
+</ul>
+<h3 id="应用-5">应用</h3>
+<p>创建复杂的player类等。</p>
+<h1 id="section-2">讨论</h1>
+<h2 id="如何避免过度依赖单例">如何避免过度依赖单例</h2>
+<ul>
+<li>工具类最好实现为静态的。如FunctionLibrary</li>
+<li>考虑生命周期：有生命周期且为全局存在的可以考虑用单例，否则大概率不需要。</li>
+<li>能作为Component的组合到玩家类中的尽量用组合和组件间的通信，而不是单例。</li>
+</ul>
+    <p class="license">Dingxin Liu · <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a></p>
+    <nav class="neighbors" aria-label="相邻文章">
+      <a href="/2026/09/17/%E8%AF%BB%E4%B9%A6%E7%AC%94%E8%AE%B0%E2%80%94%E2%80%94%E3%80%8A%E6%9C%BA%E5%99%A8%E5%AD%A6%E4%B9%A0%E3%80%8B%E5%91%A8%E5%BF%97%E5%8D%8E/">← 读书笔记——《机器学习》周志华</a>
+      <a href="/2026/01/31/MIT-6S081-L1/">MIT-6S081-L1 →</a>
+    </nav>
+  </article>
+</div>
+
+</main>
+  <footer class="wrap">
+    <span>© 2026 Dingxin Liu</span>
+    <nav aria-label="联系我">
+      
+        <a href="mailto:652984677@qq.com" target="_blank" rel="noopener">Email</a>
+      
+        <a href="https://www.zhihu.com/people/euphonium-56" target="_blank" rel="noopener">知乎</a>
+      
+        <a href="https://space.bilibili.com/93619145" target="_blank" rel="noopener">Bilibili</a>
+      
+        <a href="https://s2.loli.net/2024/07/15/BNucg9Kbel1Uxn2.jpg" target="_blank" rel="noopener">微信</a>
+      
+    </nav>
+    <a href="#top" aria-label="回到顶部"><svg class="icon i-up" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V3m-7 7 7-7 7 7"/></svg></a>
+  </footer>
+  <dialog id="search" aria-label="搜索文章" data-index="/search.xml">
+    <form method="dialog"><svg class="icon i-search" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.25"/><path d="m16 16 5 5"/></svg><input autofocus type="search" placeholder="搜索文章、分类或标签" aria-label="搜索文章、分类或标签"><button aria-label="关闭搜索"><svg class="icon i-close" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button></form>
+    <div class="results" aria-live="polite"></div>
+  </dialog>
+</body>
+</html>

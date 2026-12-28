@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN" id="top">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>URP14 自定义后处理效果 · Derek&#39;s Blog</title>
+  <meta name="author" content="Dingxin Liu">
+  <meta name="description" content="记录图形学、游戏开发与计算机科学的学习笔记。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="URP14 自定义后处理效果">
+<meta property="og:url" content="https://derekliu.cc/2026/12/29/Unity/DerekPlugins/URP14PostProcess/">
+<meta property="og:site_name" content="Derek&#39;s Blog">
+<meta property="og:description" content="记录图形学、游戏开发与计算机科学的学习笔记。">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-12-28T16:10:57.301Z">
+<meta property="article:modified_time" content="2026-12-28T16:10:57.301Z">
+<meta property="article:author" content="Dingxin Liu">
+<meta name="twitter:card" content="summary">
+  <link rel="canonical" href="https://derekliu.cc/2026/12/29/Unity/DerekPlugins/URP14PostProcess/">
+  <link rel="icon" href="/d.svg" type="image/svg+xml">
+  <script>try {document.documentElement.dataset.mode = localStorage.getItem('mode') || 'light'} catch {}</script>
+  <link rel="stylesheet" href="/phosphor.css">
+  <script src="/site.js" defer></script>
+<meta name="generator" content="Hexo 7.3.0"></head>
+<body>
+  <header class="mast wrap">
+    <a class="brand" href="/"><img src="/d.svg" alt="" width="31" height="31">Derek Liu</a>
+    <nav id="menu" aria-label="主导航">
+      
+        <a href="/" >首页</a>
+      
+        <a href="/archives/" >归档</a>
+      
+        <a href="/categories/" >分类</a>
+      
+        <a href="/tags/" >标签</a>
+      
+      <a href="/file/%E4%B8%AD%E5%9B%BD%E4%BC%A0%E5%AA%92%E5%A4%A7%E5%AD%A6%E5%88%98%E9%BC%8E%E6%96%B0%E7%AE%80%E5%8E%86.pdf" target="_blank" rel="noopener">简历<svg class="icon i-arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
+    </nav>
+    <div class="tools">
+      <button id="search-open" aria-label="搜索文章" title="搜索文章 ( / )"><svg class="icon i-search" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.25"/><path d="m16 16 5 5"/></svg></button>
+      <button id="mode" aria-label="切换深浅主题" title="切换深浅主题"><svg class="icon i-moon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 13a9 9 0 1 1-10-10 7.6 7.6 0 0 0 10 10Z"/></svg><svg class="icon i-sun" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button>
+      <a class="github" href="https://github.com/LiuTengo" target="_blank" rel="noopener" aria-label="GitHub"><svg class="icon i-github" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" d="M12 .6a11.65 11.65 0 0 0-3.68 22.7c.58.1.8-.25.8-.56v-2.16c-3.24.7-3.93-1.37-3.93-1.37-.53-1.35-1.3-1.71-1.3-1.71-1.06-.73.08-.72.08-.72 1.17.08 1.79 1.2 1.79 1.2 1.04 1.78 2.73 1.27 3.4.97.1-.75.41-1.27.75-1.56-2.59-.3-5.3-1.3-5.3-5.76 0-1.27.45-2.31 1.2-3.13-.12-.3-.52-1.48.12-3.08 0 0 .98-.31 3.21 1.2a11.1 11.1 0 0 1 5.85 0c2.23-1.51 3.2-1.2 3.2-1.2.65 1.6.25 2.78.13 3.08a4.5 4.5 0 0 1 1.2 3.13c0 4.48-2.73 5.46-5.32 5.75.42.36.79 1.07.79 2.16v3.2c0 .31.21.67.8.56A11.65 11.65 0 0 0 12 .6Z"/></svg></a>
+      <button id="menu-toggle" aria-label="主导航" aria-controls="menu" aria-expanded="false"><svg class="icon i-menu" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg><svg class="icon i-close" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+    </div>
+  </header>
+  <main class="wrap"><header class="page-head">
+  <time class="signal" datetime="2026-12-28T16:10:57.301Z"><i></i>2026.12.29</time>
+  <h1>URP14 自定义后处理效果</h1>
+  <div class="meta">
+    
+    
+  </div>
+</header>
+
+<div class="reading">
+  <aside><details open><summary>文章目录</summary><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#section-1"><span class="toc-text">URP14 自定义后处理效果</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9B%9E%E9%A1%BE"><span class="toc-text">回顾</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#RTHandle"><span class="toc-text">RTHandle</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AF%B9%E5%BA%94Shader%E5%86%99%E6%B3%95"><span class="toc-text">对应Shader写法</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%81%87%E5%88%B0%E7%9A%84%E4%B8%80%E4%BA%9B%E5%9D%91"><span class="toc-text">遇到的一些坑</span></a></li></ol></li></ol></details></aside>
+  <article class="prose">
+    <h1 id="section-1">URP14 自定义后处理效果</h1>
+<p>最近在做URP管线下的项目，需要自定义一些后处理效果，遇到了一些坑，遂记录一下。</p>
+<h2 id="回顾">回顾</h2>
+<p>URP下的后处理基类有：</p>
+<ul>
+<li>RenderPass —— 定义一种后处理的Pass</li>
+<li>RenderFeature —— 用来将指定Pass插入到渲染队列中</li>
+<li>VolumeComponent —— 全局/有范围的Volume的组件，一般用来定义后处理参数<br>
+具体每个函数就不说了，可以看Unity的URP后处理示例。</li>
+</ul>
+<h2 id="RTHandle">RTHandle</h2>
+<p>RTHandle替代了原先的RenderTargetIdentifier / GetTemporaryRT 体系和cmd.Blit操作。<br>
+现在需要使用Blitter下的各种Blit函数复制RT。</p>
+<p>具体的接口变化可以看：<a target="_blank" rel="noopener" href="https://zhuanlan.zhihu.com/p/686801602">URP10-&gt;14(RTHandle)升级总结</a></p>
+<h2 id="对应Shader写法">对应Shader写法</h2>
+<ul>
+<li>旧版本渲染管线将颜色纹理直接设置给_MainTex，新版本给到了_BlitTexture。</li>
+<li>旧版使用TransformObjectToHClip转换顶点坐标，新版本需要用函数，本质是绘制一个在屏幕前的Quad。</li>
+<li>可以直接使用Blit.hlsl,完整路径是&quot;Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl&quot;。但需要手动添加SAMPLER或者使用sample_LineClamp等其他采样器。</li>
+</ul>
+<p>示例：</p>
+<figure class="highlight c#"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br></pre></td><td class="code"><pre><span class="line"> SubShader</span><br><span class="line"> &#123;</span><br><span class="line">     Tags &#123; <span class="string">&quot;RenderType&quot;</span>=<span class="string">&quot;Opaque&quot;</span> <span class="string">&quot;RenderPipeline&quot;</span> = <span class="string">&quot;UniversalPipeline&quot;</span>&#125;</span><br><span class="line">     LOD <span class="number">100</span></span><br><span class="line">     ZWrite Off Cull Off</span><br><span class="line">     Pass</span><br><span class="line">     &#123;</span><br><span class="line">         Name <span class="string">&quot;BokehBlurPass&quot;</span></span><br><span class="line"></span><br><span class="line">         ZWrite Off</span><br><span class="line">         Cull Off</span><br><span class="line">         ZTest Always</span><br><span class="line"></span><br><span class="line">         HLSLPROGRAM</span><br><span class="line"></span><br><span class="line">         <span class="meta">#<span class="keyword">pragma</span> vertex Vert</span></span><br><span class="line">         <span class="meta">#<span class="keyword">pragma</span> fragment Frag</span></span><br><span class="line"></span><br><span class="line">         <span class="meta">#include &quot;Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl&quot;</span></span><br><span class="line">         <span class="meta">#include &quot;Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl&quot;</span></span><br><span class="line"></span><br><span class="line">         half4 _GoldenRot;</span><br><span class="line"><span class="built_in">float</span> _Iteration;</span><br><span class="line"><span class="built_in">float</span> _Radius;</span><br><span class="line">half2 _PixelSize;</span><br><span class="line">         </span><br><span class="line">         <span class="function">half4 <span class="title">Frag</span> (<span class="params">Varyings input</span>) : SV_Target</span></span><br><span class="line">         &#123;</span><br><span class="line">             half2x2 rot = half2x2(_GoldenRot);</span><br><span class="line">	half4 accumulator = <span class="number">0.0</span>;</span><br><span class="line">	half4 divisor = <span class="number">0.0</span>;</span><br><span class="line">		</span><br><span class="line">	half r = <span class="number">1.0</span>;</span><br><span class="line">	half2 angle = half2(<span class="number">0.0</span>, _Radius);</span><br><span class="line">		</span><br><span class="line">	<span class="keyword">for</span> (<span class="built_in">int</span> j = <span class="number">0</span>; j &lt; (<span class="built_in">int</span>)_Iteration; j++)</span><br><span class="line">	&#123;</span><br><span class="line">		r += <span class="number">1.0</span> / r;</span><br><span class="line">		angle = mul(rot, angle);</span><br><span class="line">		half4 bokeh = SAMPLE_TEXTURE2D(_BlitTexture, sampler_LinearClamp, float2(input.texcoord + _PixelSize * (r - <span class="number">1.0</span>) * angle));</span><br><span class="line">		accumulator += bokeh * bokeh;</span><br><span class="line">		divisor += bokeh;</span><br><span class="line">	&#125;</span><br><span class="line">	<span class="keyword">return</span> accumulator / divisor;</span><br><span class="line">         &#125;</span><br><span class="line">         ENDHLSL</span><br><span class="line">     &#125;</span><br><span class="line"> &#125;</span><br></pre></td></tr></table></figure>
+<h2 id="遇到的一些坑">遇到的一些坑</h2>
+<ul>
+<li>记得设置ConfigureTarget()，这决定了该Pass最终会输出到哪个目标上，可以是相机上或者其他纹理。</li>
+<li>记得设置ConfigureInput()，这决定了渲染管线会给该pass准备哪些类型的纹理。如，颜色、深度等。</li>
+<li>RTHandle需要用RenderingUtils.ReAllocateIfNeeded进行初始化。该方法需要一个desciptor来设置纹理的大小、msaa是否启用等等，不设置的话会导致输出全黑的纹理。<figure class="highlight c#"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">RTHandle tempRT;</span><br><span class="line"><span class="keyword">var</span> desc = renderingData.cameraData.cameraTargetDescriptor;</span><br><span class="line">desc.depthBufferBits = <span class="number">0</span>;   <span class="comment">// 不能带 depth</span></span><br><span class="line">desc.msaaSamples = <span class="number">1</span>;       <span class="comment">// 不能带 MSAA</span></span><br><span class="line">desc.bindMS = <span class="literal">false</span>;</span><br><span class="line"></span><br><span class="line">RenderingUtils.ReAllocateIfNeeded(<span class="keyword">ref</span> tempRT ,<span class="keyword">in</span> desc,FilterMode.Bilinear);</span><br></pre></td></tr></table></figure></li>
+</ul>
+    <p class="license">Dingxin Liu · <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a></p>
+    <nav class="neighbors" aria-label="相邻文章">
+      <a href="/2026/12/29/UE%E5%8A%A8%E7%94%BB/UE%E5%8A%A8%E7%94%BB%E6%A1%86%E6%9E%B6/">← UE动画框架</a>
+      <a href="/2026/12/29/UE%E5%8A%A8%E7%94%BB/MotionMatching_UE/">MotionMatching简介 →</a>
+    </nav>
+  </article>
+</div>
+
+</main>
+  <footer class="wrap">
+    <span>© 2026 Dingxin Liu</span>
+    <nav aria-label="联系我">
+      
+        <a href="mailto:652984677@qq.com" target="_blank" rel="noopener">Email</a>
+      
+        <a href="https://www.zhihu.com/people/euphonium-56" target="_blank" rel="noopener">知乎</a>
+      
+        <a href="https://space.bilibili.com/93619145" target="_blank" rel="noopener">Bilibili</a>
+      
+        <a href="https://s2.loli.net/2024/07/15/BNucg9Kbel1Uxn2.jpg" target="_blank" rel="noopener">微信</a>
+      
+    </nav>
+    <a href="#top" aria-label="回到顶部"><svg class="icon i-up" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V3m-7 7 7-7 7 7"/></svg></a>
+  </footer>
+  <dialog id="search" aria-label="搜索文章" data-index="/search.xml">
+    <form method="dialog"><svg class="icon i-search" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.25"/><path d="m16 16 5 5"/></svg><input autofocus type="search" placeholder="搜索文章、分类或标签" aria-label="搜索文章、分类或标签"><button aria-label="关闭搜索"><svg class="icon i-close" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button></form>
+    <div class="results" aria-live="polite"></div>
+  </dialog>
+</body>
+</html>
