@@ -66,11 +66,11 @@ body.home-first {overflow-x: clip}
 body.home-first .mast {position: absolute; top: 0; left: 50%; z-index: 30; margin: 0; transform: translateX(-50%)}
 .hero {
   --hero-glass: rgba(255,255,255,.58); --hero-glass-hover: rgba(255,255,255,.82);
-  --hero-edge: rgba(22,23,25,.15); --hero-shadow: 0 10px 28px -14px rgba(22,23,25,.38);
+  --hero-shadow: 0 10px 28px -14px rgba(22,23,25,.38);
   position: relative; width: 100vw; height: 100vh; height: 100svh;
   margin-left: calc(50% - 50vw); overflow: hidden; isolation: isolate; background: var(--bg);
 }
-[data-mode=dark] .hero {--hero-glass: rgba(30,32,36,.58); --hero-glass-hover: rgba(43,45,50,.78); --hero-edge: rgba(255,255,255,.18); --hero-shadow: 0 12px 32px -12px rgba(0,0,0,.8)}
+[data-mode=dark] .hero {--hero-glass: rgba(30,32,36,.58); --hero-glass-hover: rgba(43,45,50,.78); --hero-shadow: 0 12px 32px -12px rgba(0,0,0,.8)}
 .hero-flow {position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: var(--bg)}
 .hero-flow i {position: absolute; display: block; pointer-events: none; will-change: transform, opacity}
 .hero-flow i:nth-child(1) {width: clamp(520px,72vw,1100px); aspect-ratio: 1; left: -13%; top: -44%; border-radius: 50%; background: radial-gradient(circle,rgba(255,126,76,.27),rgba(255,176,126,.12) 40%,transparent 70%); filter: blur(24px); animation: hero-flow-a 18s ease-in-out infinite alternate}
@@ -79,14 +79,14 @@ body.home-first .mast {position: absolute; top: 0; left: 50%; z-index: 30; margi
 [data-mode=dark] .hero-flow i:nth-child(1) {background: radial-gradient(circle,rgba(255,103,60,.17),rgba(255,122,80,.07) 42%,transparent 70%)}
 [data-mode=dark] .hero-flow i:nth-child(2) {background: radial-gradient(circle,rgba(58,137,255,.16),rgba(86,159,255,.06) 44%,transparent 72%)}
 [data-mode=dark] .hero-flow i:nth-child(3) {background: linear-gradient(90deg,transparent 0%,rgba(255,120,76,.06) 28%,rgba(255,173,133,.16) 50%,rgba(100,185,255,.07) 72%,transparent 100%)}
-.hero .display {position: absolute; inset: 0; z-index: 1; overflow: hidden; background: transparent}
+.hero .display {position: absolute; inset: clamp(84px,7.4vw,108px) 0 clamp(96px,13svh,120px); mask-image: linear-gradient(transparent, black 9%, black 91%, transparent); z-index: 1; overflow: hidden; background: transparent}
 .hero .display canvas {position: absolute; inset: auto; left: 50%; top: 50%; width: auto; height: auto; transform: translate(-50%,-50%)}
 .hero-interface {position: absolute; inset: 0; z-index: 2; display: flex; align-items: flex-end; justify-content: center; padding: 0 22px clamp(24px,4.5vh,46px); color: var(--ink); pointer-events: none}
 .hero-hint {position: absolute; left: clamp(20px,4.4vw,64px); bottom: clamp(29px,4.6vh,48px); display: inline-flex; align-items: center; gap: 9px; color: var(--secondary); font: 10px/1.4 var(--mono); letter-spacing: .1em; white-space: nowrap}
 .hero-hint i {width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px #fa571d18, 0 0 9px var(--accent); animation: hero-hint-pulse 2.6s ease-in-out infinite}
-.hero-explore {display: inline-flex; align-items: center; gap: 9px; min-height: 42px; padding: 0 15px 0 18px; border: 1px solid var(--hero-edge); border-radius: 999px; color: var(--ink); background: var(--hero-glass); box-shadow: var(--hero-shadow), inset 0 1px 0 #ffffff57; -webkit-backdrop-filter: blur(16px) saturate(1.25); backdrop-filter: blur(16px) saturate(1.25); font-size: 12px; font-weight: 500; letter-spacing: .08em; pointer-events: auto; transition: background-color .25s, border-color .25s, transform .25s cubic-bezier(.2,.7,.2,1), color .2s}
+.hero-explore {display: inline-flex; align-items: center; gap: 9px; min-height: 42px; padding: 0 15px 0 18px; border: 0; border-radius: 999px; color: var(--ink); background: var(--hero-glass); box-shadow: var(--hero-shadow); -webkit-backdrop-filter: blur(16px) saturate(1.25); backdrop-filter: blur(16px) saturate(1.25); font-size: 12px; font-weight: 500; letter-spacing: .08em; pointer-events: auto; transition: background-color .25s, transform .25s cubic-bezier(.2,.7,.2,1), color .2s}
 .hero-explore .icon {width: 15px; height: 15px; color: var(--accent); transition: transform .25s}
-.hero-explore:hover {color: var(--ink); background: var(--hero-glass-hover); border-color: var(--accent)}
+.hero-explore:hover {color: var(--ink); background: var(--hero-glass-hover);}
 .hero-explore:hover .icon {transform: translateY(3px)}
 .hero-explore:active {transform: translateY(1px) scale(.98)}
 @keyframes hero-flow-a {0% {transform: translate3d(-5%,-3%,0) scale(.93)} 100% {transform: translate3d(13%,9%,0) scale(1.1)}}
@@ -108,6 +108,9 @@ body.home-first .mast {position: absolute; top: 0; left: 50%; z-index: 30; margi
 .views button {border-radius: 5px; color: var(--secondary); width: 34px; height: 32px; background: var(--bg)}
 .views button[aria-pressed=true], .views button:hover {background: var(--soft); color: var(--ink)}
 .views .icon {width: 19px; height: 19px}
+.goo-host.views button, .goo-host :is(.filter-reset, .filter-toggle, .tag-chip) {background: transparent}
+.goo-host.views button[aria-pressed=true] {color: var(--accent)}
+.goo-host.views button:hover {color: var(--ink)}
 /* Recessed tag selector: each chip doubles as a small status display. */
 .tag-filter {position: relative; margin-top: 18px; padding: 15px 17px 16px; border: 1px solid var(--line); border-radius: 8px; background-color: var(--soft); background-image: radial-gradient(#7c7c7c24 .7px, transparent .9px); background-size: 5px 5px; box-shadow: inset 0 1px 0 #fff9, 0 4px 14px -12px #0006}
 [data-mode=dark] .tag-filter {background-image: radial-gradient(#ffffff14 .7px, transparent .9px); box-shadow: inset 0 1px 0 #ffffff0a, 0 4px 16px -12px #0009}
@@ -118,21 +121,21 @@ body.home-first .mast {position: absolute; top: 0; left: 50%; z-index: 30; margi
 .filter-label small {font: 10px/1 var(--mono); letter-spacing: .09em; color: var(--secondary); margin-top: 1px}
 .filter-status {margin-left: auto; color: var(--secondary); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap}
 .tag-filter.active .filter-status {color: var(--ink); font-weight: 600}
-.filter-reset {font: 11px/1.4 var(--mono); padding: 3px 7px; border: 1px solid var(--line); border-radius: 4px; color: var(--secondary); background: var(--surface)}
-.filter-reset:hover:not(:disabled) {color: var(--accent); border-color: var(--accent)}
+.filter-reset {font: 11px/1.4 var(--mono); padding: 3px 7px; border: 0; border-radius: 4px; color: var(--secondary); background: var(--surface)}
+.filter-reset:hover:not(:disabled) {color: var(--accent);}
 .filter-reset:disabled {opacity: .32; cursor: default}
 .filter-reset:disabled:hover {color: var(--secondary)}
 .filter-chips {flex-wrap: wrap; gap: 7px; margin-top: 12px}
-.tag-chip {gap: 5px; min-height: 31px; padding: 4px 9px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--ink); font-size: 12px; font-weight: 500; line-height: 1.2; box-shadow: 0 1px 1px #0000000a}
-.tag-chip:hover:not(:disabled) {border-color: var(--accent); color: var(--ink)}
+.tag-chip {gap: 5px; min-height: 31px; padding: 4px 9px; border: 0; border-radius: 4px; background: var(--surface); color: var(--ink); font-size: 12px; font-weight: 500; line-height: 1.2}
+.tag-chip:hover:not(:disabled) {color: var(--ink)}
 .tag-chip .tag-hash {font: 10px/1 var(--mono); color: var(--secondary)}
 .tag-count {display: inline-grid; place-items: center; min-width: 19px; height: 17px; padding: 0 4px; margin-left: 1px; border-radius: 3px; background: var(--soft); color: var(--secondary); font: 10px/1 var(--mono); font-variant-numeric: tabular-nums}
-.tag-chip[aria-pressed=true] {background: var(--ink); border-color: var(--ink); color: var(--bg); box-shadow: inset 0 2px 3px #0003}
-.tag-chip[aria-pressed=true]:hover {color: var(--bg); border-color: var(--ink)}
-.tag-chip[aria-pressed=true] .tag-hash {color: var(--accent)}
-.tag-chip[aria-pressed=true] .tag-count {background: transparent; color: inherit; border: 1px solid currentColor; opacity: .72}
-.tag-chip:disabled, .tag-chip:disabled:hover {opacity: .36; color: var(--secondary); border-style: dashed; background: transparent; box-shadow: none; cursor: not-allowed}
-.filter-toggle {min-height: 31px; padding: 4px 9px; font-size: 11.5px; color: var(--secondary); border: 1px dashed var(--line); border-radius: 4px; background: var(--surface)}
+.tag-chip[aria-pressed=true] {background: transparent; color: var(--accent); font-weight: 700}
+.goo-host .tag-chip[aria-pressed=true]:hover {color: var(--ink)}
+.tag-chip[aria-pressed=true] .tag-hash {color: inherit}
+.tag-chip[aria-pressed=true] .tag-count {background: transparent; color: inherit; border: 0; opacity: .72}
+.tag-chip:disabled, .tag-chip:disabled:hover {opacity: .36; color: var(--secondary); background: transparent; box-shadow: none; cursor: not-allowed}
+.filter-toggle {min-height: 31px; padding: 4px 9px; font-size: 11.5px; color: var(--secondary); border: 0; border-radius: 4px; background: var(--surface)}
 .filter-toggle::after {content: '+'; margin-left: 6px; font: 12px/1 var(--mono); color: var(--accent)}
 .filter-toggle[aria-expanded=true]::after {content: '−'}
 .filter-toggle:hover {border-color: var(--secondary); color: var(--ink)}
@@ -254,6 +257,7 @@ dialog input {width: 100%; font: inherit; background: transparent; color: inheri
 @media (max-width: 760px) {
   .wrap {width: calc(100% - 36px)}
   .mast {height: 74px}
+  .hero .display {inset-block: 74px max(90px, calc(62px + env(safe-area-inset-bottom)))}
   .brand {font-size: 21px}
   .brand img {width: 27px; height: 27px}
   .tools {gap: 7px}

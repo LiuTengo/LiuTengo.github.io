@@ -15,7 +15,7 @@
   }
   const getPalette = () => palettes[root.dataset.mode === 'dark' ? 'dark' : 'light']
   let palette = getPalette()
-  let cols = 1, rows = 1, pitch = 12, cells = []
+  let cols = 1, rows = 1, scale = 1, pitch = 12, cells = []
   let lamp, ember, grid, base, bloom, glow, pixels
   function paintBase() {
     if (!base) return
@@ -163,7 +163,9 @@
   function rebuild() {
     const rect = stage.getBoundingClientRect()
     if (rect.width < 1 || rect.height < 1) return
-    pitch = min(16, rect.width / 72, rect.height / 48)
+    const scenePitch = min(16, rect.width / 72, rect.height / 48)
+    pitch = max(3, scenePitch * .6)
+    scale = pitch / scenePitch
     cols = max(1, ceil(rect.width / pitch))
     rows = max(1, ceil(rect.height / pitch))
     const width = round(cols * pitch), height = round(rows * pitch)
@@ -177,12 +179,12 @@
     grid.height = height
     base = grid.getContext('2d')
     lamp = new Path2D()
-    lamp.roundRect(dx * .104, dy * .104, dx * .792, dy * .792, unit * .175)
+    lamp.roundRect(dx * .18, dy * .18, dx * .64, dy * .64, unit * .175)
     ember = new Path2D()
-    ember.roundRect(dx * .37, dy * .37, dx * .26, dy * .26, unit * .08)
+    ember.roundRect(dx * .4, dy * .4, dx * .2, dy * .2, unit * .08)
     cells = Array.from({length: cols * rows}, (_, i) => {
       const col = i % cols, row = floor(i / cols)
-      return {x: col - (cols - 1) / 2, y: row - (rows - 1) / 2, noise: hash(i), left: col * dx, top: row * dy}
+      return {x: (col - (cols - 1) / 2) * scale, y: (row - (rows - 1) / 2) * scale, noise: hash(i), left: col * dx, top: row * dy}
     })
     bloom = document.createElement('canvas')
     bloom.width = cols
@@ -218,16 +220,16 @@
   }
   canvas.addEventListener('pointermove', event => {
     if (!running || event.pointerType === 'touch') return
-    cursor.x = (event.offsetX / canvas.clientWidth - .5) * (cols - 1)
-    cursor.y = (event.offsetY / canvas.clientHeight - .5) * (rows - 1)
+    cursor.x = (event.offsetX / canvas.clientWidth - .5) * cols * scale
+    cursor.y = (event.offsetY / canvas.clientHeight - .5) * rows * scale
     cursor.time = elapsed
   })
   // A press launches a brighter ring through the lamps, on touch screens too.
   canvas.addEventListener('pointerdown', event => {
     if (!running) return
     const rect = canvas.getBoundingClientRect()
-    impulse.x = ((event.clientX - rect.left) / rect.width - .5) * (cols - 1)
-    impulse.y = ((event.clientY - rect.top) / rect.height - .5) * (rows - 1)
+    impulse.x = ((event.clientX - rect.left) / rect.width - .5) * cols * scale
+    impulse.y = ((event.clientY - rect.top) / rect.height - .5) * rows * scale
     impulse.time = elapsed
     cursor.x = impulse.x
     cursor.y = impulse.y
