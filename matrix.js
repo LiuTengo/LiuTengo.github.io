@@ -16,7 +16,8 @@
   const getPalette = () => palettes[root.dataset.mode === 'dark' ? 'dark' : 'light']
   let palette = getPalette()
   let cols = 1, rows = 1, scale = 1, pitch = 12, cells = []
-  let lamp, ember, grid, base, bloom, glow, pixels
+  let lamp, ember, grid, base, bloom, glow, pixels, levels, halo
+  const haze = document.createElement("canvas")
   function paintBase() {
     if (!base) return
     base.clearRect(0, 0, grid.width, grid.height)
@@ -80,10 +81,13 @@
   }
 
   function cat(x, y, t, noise) {
-    const u = abs(x), blink = t%4.5 > 4.23
+    let u = abs(x)
+    const blink = t%4.5 > 4.23
     if (u > 25) return sky(x,y,t,noise)
     const head = (u/20)**2 + ((y-2)/15)**2 < 1 || (u > 5 && u < 18 && y >= -18+abs(u-16)*.95 && y < 0)
     const eye = (u-9)**2 + y*y
+    u = round(u)
+    y = round(y)
     const mouth = (u < 4 && y === 5+min(u,2)) || (u === 4 && y===6)
     const whiskers = u > 14 && u < 24 && (y === 4 || y === 7+round((u-16)*.22))
     if (whiskers) return head ? 0 : .9
@@ -105,7 +109,7 @@
   }
 
   const scenes = [['星环', orbit], ['月下山谷', alpine], ['眨眼小猫', cat], ['波形', wave]]
-  const SCENE_HOLD = 6.2, SCENE_FADE = 2.4
+  const SCENE_HOLD = 6.2, SCENE_FADE = 3.2
   let scene = 0, outgoing = -1, fade = 1, nextSwitch = SCENE_HOLD
   let elapsed = 0, last = 0, frame, visible = false
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
@@ -116,7 +120,9 @@
     if (!pixels) return
     for (let i = 0; i < cells.length; i++) pixels.data.set([...palette.bloom, 0], i * 4)
   }
-  function draw() {
+  function draw(dt = 0) {
+    // Each stationary lamp follows its target with a frame-rate independent response.
+    const response = dt ? 1 - exp(-dt / .085) : 1
     if (!cells.length) return
     ctx.globalCompositeOperation = 'source-over'
     ctx.globalAlpha = 1
@@ -125,11 +131,11 @@
     ctx.drawImage(grid, 0, 0)
     ctx.fillStyle = palette.lit
     const render = scenes[scene][1], previous = outgoing >= 0 ? scenes[outgoing][1] : null
-    const mix = outgoing >= 0 ? clamp(fade / SCENE_FADE) : 1, eased = mix * mix * (3 - 2 * mix)
+    const mix = outgoing >= 0 ? clamp(fade / SCENE_FADE) : 1, eased = mix ** 3 * (10 + mix * (6 * mix - 15))
     const age = elapsed - cursor.time, burstAge = elapsed - impulse.time
     cells.forEach(({x, y, left, top, noise}, i) => {
-      let value = render(x, y, elapsed, noise)
-      if (previous) value = previous(x, y, elapsed, noise) * (1 - eased) + value * eased
+      let value = clamp(render(x, y, elapsed, noise))
+      if (previous) value = clamp(previous(x, y, elapsed, noise)) * (1 - eased) + value * eased
       if (age < 1.2) {
         const distance = hypot(x-cursor.x,y-cursor.y)
         value += max(0, 1-abs(distance-9*age)*.4) * (.65-.54*age)
@@ -138,8 +144,8 @@
         const distance = hypot(x-impulse.x,y-impulse.y)
         value += max(0, 1-abs(distance-19*burstAge)*.48) * (.94-.55*burstAge)
       }
-      const level = clamp(value)
-      if (level > .025) {
+      const level = levels[i] += (clamp(value) - levels[i]) * response
+      if (level > .004) {
         ctx.setTransform(1, 0, 0, 1, left, top)
         ctx.globalAlpha = level
         ctx.fill(lamp)
@@ -152,9 +158,10 @@
     ctx.globalAlpha = palette.halo[0]
     ctx.drawImage(bloom, 0, 0, canvas.width, canvas.height)
     ctx.globalAlpha = palette.halo[1]
-    ctx.filter = 'blur(15px)'
-    ctx.drawImage(bloom, 0, 0, canvas.width, canvas.height)
-    ctx.filter = 'none'
+    // Blur the intensity texture before enlarging it to screen size.
+    halo.clearRect(0, 0, cols, rows)
+    halo.drawImage(bloom, 0, 0)
+    ctx.drawImage(haze, 0, 0, canvas.width, canvas.height)
     ctx.globalCompositeOperation = 'source-over'
     ctx.globalAlpha = 1
   }
@@ -187,6 +194,11 @@
       return {x: (col - (cols - 1) / 2) * scale, y: (row - (rows - 1) / 2) * scale, noise: hash(i), left: col * dx, top: row * dy}
     })
     bloom = document.createElement('canvas')
+    levels = new Float32Array(cells.length)
+    haze.width = cols
+    haze.height = rows
+    halo = haze.getContext('2d')
+    halo.filter = 'blur(' + 15 / pitch + 'px)'
     bloom.width = cols
     bloom.height = rows
     glow = bloom.getContext('2d')
@@ -197,8 +209,22 @@
     paintBloom()
     draw()
   }
+  // Keep native scroll and let the light field ease back to horizontal.
+  let lastY = scrollY, tiltTime = 0, tilt = 0
+  function updateTilt(now) {
+    const y = scrollY, dt = min(80, max(1, now - tiltTime))
+    const speed = (y - lastY) / dt
+    lastY = y
+    tiltTime = now
+    if (!speed && !tilt) return
+    const target = -3 * Math.tanh(speed / 1.6)
+    tilt += (target - tilt) * (1 - exp(-dt / (speed ? 75 : 170)))
+    if (!speed && abs(tilt) < .01) tilt = 0
+    stage.style.transform = tilt ? 'perspective(1500px) rotateX(' + tilt.toFixed(3) + 'deg)' : ''
+  }
   function tick(now) {
-    if (now - last >= 55) {
+    updateTilt(now)
+    if (now - last >= 15) {
       const dt = min(.1, (now-last)/1000)
       elapsed += dt
       last = now
@@ -210,12 +236,16 @@
         canvas.setAttribute('aria-label', `点阵动画：${scenes[scene][0]}`)
       }
       if (outgoing >= 0 && (fade += dt) >= SCENE_FADE) { outgoing = -1; fade = 1 }
-      draw()
+      draw(dt)
     }
     frame = requestAnimationFrame(tick)
   }
   function sync() {
     cancelAnimationFrame(frame)
+    lastY = scrollY
+    tiltTime = last = performance.now()
+    tilt = 0
+    stage.style.transform = ""
     if (visible && running && !document.hidden) frame = requestAnimationFrame(tick)
   }
   canvas.addEventListener('pointermove', event => {
@@ -256,7 +286,6 @@
     resizeFrame = requestAnimationFrame(rebuild)
   }
   new ResizeObserver(scheduleRebuild).observe(stage)
-  addEventListener('resize', scheduleRebuild, {passive: true})
   rebuild()
   sync()
 })()
