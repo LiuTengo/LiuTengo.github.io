@@ -1,8 +1,149 @@
 // Fixed ASCII grid with a cached glyph atlas.
 (() => {
   const canvas = document.querySelector('.display canvas')
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return
+  // One instanced draw per sheet. The 2D fallback uses the same glyphs and positions.
+  function renderer(surface) {
+    const gl = surface.getContext('webgl2',{antialias:false,depth:false,stencil:false})
+    if (!gl) {
+      const pen=surface.getContext('2d')
+      return {
+        start(){pen.clearRect(0,0,surface.width,surface.height)},
+        add(sheet,sx,sy,sw,sh,x,y,width,height,alpha=1){
+          pen.globalAlpha=alpha
+          pen.drawImage(sheet,sx,sy,sw,sh,x,y,width,height)
+        },
+        end(){}, invalidate(){}
+      }
+    }
+    const program=gl.createProgram()
+    function shader(kind,source){
+      const sh=gl.createShader(kind)
+      gl.shaderSource(sh,source)
+      gl.compileShader(sh)
+      if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(sh))
+      gl.attachShader(program,sh)
+      gl.deleteShader(sh)
+    }
+    shader(gl.VERTEX_SHADER,`#version 300 es
+      layout(location=0) in vec4 rect;
+      layout(location=1) in vec4 crop;
+      layout(location=2) in float opacity;
+      uniform vec2 viewport, sheetSize;
+      uniform vec3 lighting;
+      out float blendTint;
+      out vec2 uv;
+      out float fade;
+      void main(){
+        vec2 p=vec2(gl_VertexID & 1, gl_VertexID >> 1);
+        gl_Position=vec4((rect.xy+p*rect.zw)/viewport*vec2(2.,-2.)+vec2(-1.,1.),0.,1.);
+        uv=(crop.xy+p*crop.zw)/sheetSize;
+        fade=opacity;
+        blendTint=lighting.x<0. ? 0. : (crop.y==0. ? lighting.y : lighting.z);
+      }`)
+    shader(gl.FRAGMENT_SHADER,`#version 300 es
+      precision highp float;
+      in vec2 uv;
+      in float fade;
+      in float blendTint;
+      uniform sampler2D sheet;
+      out vec4 color;
+      void main(){
+        vec4 base=texture(sheet,uv);
+        if(blendTint>0.) base=mix(base,texture(sheet,uv+vec2(0.,.5)),blendTint);
+        color=base*fade;
+      }`)
+    gl.linkProgram(program)
+    if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
+    gl.useProgram(program)
+    const viewport=gl.getUniformLocation(program,'viewport')
+    const sheetSize=gl.getUniformLocation(program,'sheetSize')
+    const lighting=gl.getUniformLocation(program,'lighting')
+    const textures=new Map(), dirty=new Set()
+    const data=new Float32Array(32768*9)
+    const buffer=gl.createBuffer()
+    gl.bindBuffer(gl.ARRAY_BUFFER,buffer)
+    gl.bufferData(gl.ARRAY_BUFFER,data.byteLength,gl.STREAM_DRAW)
+    for(let i=0;i<3;i++){
+      gl.enableVertexAttribArray(i)
+      gl.vertexAttribPointer(i,i===2?1:4,gl.FLOAT,false,36,i*16)
+      gl.vertexAttribDivisor(i,1)
+    }
+    gl.enable(gl.BLEND)
+    gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true)
+    let current, offset=0
+    function flush(){
+      if(!offset) return
+      if(!textures.has(current)){
+        textures.set(current,gl.createTexture())
+        dirty.add(current)
+      }
+      gl.bindTexture(gl.TEXTURE_2D,textures.get(current))
+      if(dirty.delete(current)){
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE)
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,current)
+      }
+      if(current===atlas) gl.uniform3f(lighting,1,Math.sqrt(night),night**2.6)
+      else if(current===strokes) gl.uniform3f(lighting,1,night,night)
+      else gl.uniform3f(lighting,-1,0,0)
+      gl.uniform2f(sheetSize,current.width,current.height)
+      gl.bufferSubData(gl.ARRAY_BUFFER,0,data,0,offset)
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,offset/9)
+      offset=0
+    }
+    return {
+      dual:true,
+      start(){
+        gl.viewport(0,0,surface.width,surface.height)
+        gl.uniform2f(viewport,surface.width,surface.height)
+        gl.clear(gl.COLOR_BUFFER_BIT)
+      },
+      add(sheet,sx,sy,sw,sh,x,y,width,height,alpha=1){
+        if(current!==sheet || offset===data.length){flush();current=sheet}
+        data[offset++]=x;data[offset++]=y;data[offset++]=width;data[offset++]=height
+        data[offset++]=sx;data[offset++]=sy;data[offset++]=sw;data[offset++]=sh
+        data[offset++]=alpha
+      },
+      end:flush, invalidate(sheet){dirty.add(sheet)}
+    }
+  }
+  let batch=renderer(canvas)
+  canvas.addEventListener('webglcontextlost',event=>event.preventDefault())
+  canvas.addEventListener('webglcontextrestored',()=>{batch=renderer(canvas);rebuild()})
+  const extras=document.createElement('canvas')
+  function paintExtras(){
+    extras.width=8*64
+    extras.height=64
+    const pen=extras.getContext('2d')
+    pen.font='bold 56px monospace'
+    pen.textAlign='center'
+    pen.textBaseline='middle'
+    ;['#b05848','#d4ac3e','#88658b','#fff4d0','#fff','#fff'].forEach((color,i)=>{
+      pen.fillStyle=color
+      pen.fillText(i<4?'*':i===4?'.':'+',32+i*64,32)
+    })
+    const halo=pen.createRadialGradient(416,32,0,416,32,31)
+    halo.addColorStop(0,'#fff')
+    halo.addColorStop(.22,'#ffffff99')
+    halo.addColorStop(1,'#ffffff00')
+    pen.fillStyle=halo
+    pen.fillRect(384,0,64,64)
+    pen.fillStyle='white'
+    pen.font='bold 24px monospace'
+    pen.fillText('*',416,32)
+    const shade=pen.createLinearGradient(0,0,0,64)
+    shade.addColorStop(0,'rgba(28,43,22,0)')
+    shade.addColorStop(.55,'rgba(28,43,22,.84)')
+    shade.addColorStop(1,'rgba(23,33,20,.92)')
+    pen.fillStyle=shade
+    pen.fillRect(448,0,64,64)
+  }
+  paintExtras()
+
+
   const {sin, cos, sqrt, abs, hypot, max, min, exp, floor, round, ceil} = Math
   const clamp = n => min(1, max(0, n))
   const hash = n => { const s = sin(n * 12.9898 + 78.233) * 43758.545; return s - floor(s) }
@@ -16,38 +157,46 @@
   let night = 0, tint = -1
   function updateSky() {
     night = Number(root.style.getPropertyValue('--night')) || 0
-    if(night === tint) return
+    if(batch.dual || night === tint) return
     tint = night
     paintAtlas()
   }
   function paintAtlas() {
-    if(strokes.dataset.tint !== String(round(night*10))){
+    if(batch.dual || strokes.dataset.tint !== String(round(night*10))){
       strokes.dataset.tint=String(round(night*10))
       tintStrokes()
     }
+    batch.invalidate(atlas)
     atlas.width = stamp*bearings
-    atlas.height = stamp*day.length
+    atlas.height = stamp*day.length*(batch.dual?2:1)
     const ink = atlas.getContext('2d')
     ink.textAlign = 'center'
     ink.textBaseline = 'middle'
     // Keep silhouettes dark against the fading sky until dusk.
-    day.forEach((color,row)=>{
-      const blend = row === 0 ? Math.sqrt(night) : night**2.6
+    for(let pass=0;pass<(batch.dual?2:1);pass++) day.forEach((color,row)=>{
+      const blend = batch.dual ? pass : row === 0 ? Math.sqrt(night) : night**2.6
       const rgb = [1,3,5].map(i=>round(parseInt(color.slice(i,i+2),16)*(1-blend)+parseInt(evening[row].slice(i,i+2),16)*blend))
       ink.fillStyle = 'rgb('+rgb.join(',')+')'
       for(let i=0;i<bearings;i++){
         const angle=i*Math.PI*2/bearings
-        ink.setTransform(cos(angle),sin(angle),-sin(angle),cos(angle),(i+.5)*stamp,(row+.5)*stamp)
+        ink.setTransform(cos(angle),sin(angle),-sin(angle),cos(angle),(i+.5)*stamp,(pass*day.length+row+.5)*stamp)
         ink.font='bold 19px Consolas, monospace'
         if(row===4 || row===5 || row===7){
           // Three needles spreading from a common twig.
-          ink.fillText('|',0,-2)
+          ink.font='bold 16px Consolas, monospace'
+          ink.fillText('|',0,-4)
+          ink.fillText('!',-6,2)
+          ink.fillText('i',6,2)
           ink.rotate(-.46); ink.fillText('i',-3,0)
           ink.rotate(.92); ink.fillText('!',3,0)
         } else {
           ink.fillText(row===0?'=':row===2?'-':row===1?'~':row===8?'*':'|',0,0)
           if(row===3) ink.fillText('|',6,2)
-          if(row===2 || row===0) ink.fillText('-',4,5)
+          if(row===2 || row===0){
+            ink.fillText('=',4,5)
+            ink.fillText('=',-4,-6)
+          }
+          if(row===3) ink.fillText('!',-6,-1)
         }
       }
     })
@@ -82,22 +231,24 @@
   let blades = []
   function tintStrokes(){
     // Cache curved six-character strands, with brighter tips and darker roots.
+    batch.invalidate(strokes)
     strokes.width = tile*angles
-    strokes.height = tile*tones
+    strokes.height = tile*tones*(batch.dual?2:1)
     const pen=strokes.getContext('2d')
     pen.font='bold 9px Consolas, monospace'
     pen.textAlign='center'
     pen.textBaseline='middle'
     const colors = [[39,55,29],[65,83,37],[105,126,54],[154,171,78],[204,210,126]]
-    for(let i=0;i<tones;i++) for(let a=0;a<angles;a++){
+    for(let pass=0;pass<(batch.dual?2:1);pass++) for(let i=0;i<tones;i++) for(let a=0;a<angles;a++){
+      const dark=batch.dual?pass:night
       const bend=(a-13)*.08
-      let x=(a+.5)*tile, y=(i+1)*tile-2
+      let x=(a+.5)*tile, y=(pass*tones+i+1)*tile-2
       for(let j=0;j<6;j++){
         const u=(j+.5)/6, angle=bend*(.15+.88*u)
         const dx=sin(angle),dy=cos(angle)
         const light=clamp(i/(tones-1)+.38*(u-.5)+.12*(dx-.5*bend))
         const k=min(3,floor(light*4))
-        const rgb=colors[k].map((v,c)=>round((v+(colors[k+1][c]-v)*(4*light-k))*(1-night)+(24+145*light)*night))
+        const rgb=colors[k].map((v,c)=>round((v+(colors[k+1][c]-v)*(4*light-k))*(1-dark)+(24+145*light)*dark))
         pen.fillStyle='rgb('+rgb.join(',')+')'
         pen.setTransform(dy,dx,-dx,dy,x+dx*3,y-dy*3)
         pen.fillText(glyphs[j],0,0)
@@ -128,16 +279,7 @@
   }
   function meadow(t){
     const W=cols*scaleX,H=rows*scaleY, unit=w/scaleX
-    ctx.save()
-    ctx.scale(unit,unit)
-    ctx.translate(W/2,H/2)
-    const shade=ctx.createLinearGradient(0,H*.29,0,H*.48)
-    shade.addColorStop(0,'transparent')
-    shade.addColorStop(.55,'rgba(28,43,22,'+(.84-.28*night)+')')
-    shade.addColorStop(1,'rgba(23,33,20,.92)')
-    ctx.fillStyle=shade
-    ctx.fillRect(-W/2,H*.29,W,H*.23)
-    ctx.resetTransform()
+    batch.add(extras,449,0,62,64,0,H*.79*unit,W*unit,H*.23*unit,1-night*.24)
     const flowers=[]
     for(const {x,y,length,depth,lean,style,flower} of blades){
       // A moving front crosses the slope. The finer eddies break up its edge.
@@ -153,7 +295,7 @@
       const light = clamp(sun-.16+.15*sin(bend)-.13*depth)
       const span = length*unit*1.5
       let px=(x+W/2)*unit, py=(y+H/2)*unit
-      ctx.drawImage(strokes,orientation*tile,round(light*(tones-1))*tile,tile,tile,
+      batch.add(strokes,orientation*tile,round(light*(tones-1))*tile,tile,tile,
         px-span/2,py-span*52/54,span,span)
       if(flower && night<1){
         for(let j=0;j<6;j++){
@@ -164,13 +306,10 @@
         flowers.push({px,py,style})
       }
     }
-    ctx.globalAlpha=1-night
-    ctx.font='bold '+round(h*1.48)+'px monospace'
+    const size=h*2.45
     for(const {px,py,style} of flowers){
-      ctx.fillStyle=['#b05848','#d4ac3e','#88658b','#fff4d0'][style]
-      ctx.fillText('*',px,py)
+      batch.add(extras,style*64,0,64,64,px-size/2,py-size/2,size,size,1-night)
     }
-    ctx.restore()
   }
   function landscape(t) {
     const W = cols*scaleX, H = rows*scaleY
@@ -273,47 +412,31 @@
   const gusts = []
   function accents(t) {
     const W=cols*scaleX, H=rows*scaleY
-    ctx.save()
-    ctx.scale(w/scaleX,h/scaleY)
-    ctx.translate(W/2,H/2)
-    ctx.textAlign='center'
-    ctx.textBaseline='middle'
-    ctx.font='bold 1.15px monospace'
+    const unit=w/scaleX
     if(night>.01){
-      ctx.fillStyle='#ffffff'
       for(let i=0;i<W*1.12;i++){
         const x=(hash(i+411)-.5)*W, y=H*(hash(i+721)*.38-.47)
         if(hypot(x-W*.36,y+H*.295)<6.5) continue
-        ctx.globalAlpha=night*(.57+.32*sin(t*1.6+i))
-        ctx.fillText(i%8?'.':'+',x,y)
+        batch.add(extras,i%8?256:320,0,64,64,(x+W/2-.65)*unit,(y+H/2-.65)*unit,1.3*unit,1.3*unit,night*(.57+.32*sin(t*1.6+i)))
       }
       for(let i=0;i<W*.32;i++){
         const u=(hash(i+901)+t*(.048+.032*hash(i)))%1
         const x=W*(hash(i+321)-.5)+2*sin(.9*t+i)+sin(t*1.57+i)
         const y=H*(.38-u*(.24+.25*hash(i+76)))+.7*cos(t+i)
-        ctx.globalAlpha=night*sin(Math.PI*u)*(.66+.34*sin(t*3+i))
-        const light=ctx.createRadialGradient(x,y,0,x,y,1.55)
-        light.addColorStop(0,'#ffffff')
-        light.addColorStop(.22,'#ffffff99')
-        light.addColorStop(1,'#ffffff00')
-        ctx.fillStyle=light
-        ctx.fillRect(x-1.55,y-1.55,3.1,3.1)
-        ctx.fillStyle='#ffffff'
-        ctx.fillText('*',x,y)
+        batch.add(extras,384,0,64,64,(x+W/2-1.55)*unit,(y+H/2-1.55)*unit,3.1*unit,3.1*unit,night*sin(Math.PI*u)*(.66+.34*sin(t*3+i)))
       }
     }
-    ctx.restore()
+
   }
   function draw(dt = 0) {
     // Each character follows its target with a frame-rate independent response.
     const response = dt ? 1 - exp(-dt / .085) : 1
     if (!cells.length) return
-    ctx.clearRect(0, 0, canvas.width, canvas.height)
+    batch.start()
     updateSky()
     const field = landscape(elapsed)
     const age = elapsed - cursor.time
-    cells.forEach(({x, y, left, top, noise}, i) => {
-      const p = 4*(floor(i/cols)*2*fieldCanvas.width + (i%cols)*2)
+    cells.forEach(({x, y, left, top, noise, jitter, p, slope0, slope1}, i) => {
       const q = p + 4*fieldCanvas.width
       let value = (field[p]+field[p+4]+field[q]+field[q+4]) / 1020
       value *= .88 + noise*.23
@@ -332,10 +455,12 @@
       let angle=(field[sample+1]-127)/36
       let span=h*1.58, ox=0, oy=0
       if(material===0){
-        angle=Math.atan2(y+rows*scaleY*.295,x-cols*scaleX*.36)+Math.PI/2
+        angle=Math.atan2(y+rows*scaleY*.295,x-cols*scaleX*.36)+Math.PI/2+.38*(noise-.5)
+        ox=w*(noise-.5)*.72; oy=h*(jitter)*.58
+        span=h*(1.54+.36*noise)
       } else if(material===2){
         const k=round(angle)
-        angle=Math.atan(.335*cos(x*.093+2*k)+.44*cos(x*.22+k)+.37*cos(x*.63+2*k)+.15*sin(y*.9))
+        angle=k ? slope1 : slope0
         span=h*(1.55+.4*noise)
         oy=h*(noise-.5)*.54
       } else if(material===3 && abs(angle)<.04) angle=.27*sin(y*.54)
@@ -344,25 +469,24 @@
         const rustle=air(x*.34-elapsed*.86,y*.57+.31*elapsed)
         angle+=(noise-.5)*.72+.26*rustle
         ox=w*((noise-.5)*.93+.32*rustle)
-        oy=h*((hash(i+75)-.5)*.75-.16*rustle)
+        oy=h*((jitter)*.75-.16*rustle)
         span=h*(1.65+.48*noise)
       }
-      if(material===3) {ox=w*(noise-.5)*.42; oy=h*(hash(i+3)-.5)*.53}
+      if(material===3) {ox=w*(noise-.5)*.42; oy=h*(jitter)*.53}
       const index=round(angle*bearings/(2*Math.PI)) & (bearings-1)
-      ctx.globalAlpha=Math.sqrt(level)
-      ctx.drawImage(atlas,index*stamp,material*stamp,stamp,stamp,
-        left+ox+(w-span)*.5,top+oy+(h-span)*.5,span,span)
+      batch.add(atlas,index*stamp,material*stamp,stamp,stamp,
+        left+ox+(w-span)*.5,top+oy+(h-span)*.5,span,span,Math.sqrt(level))
     })
-    ctx.globalAlpha = 1
     meadow(elapsed)
     accents(elapsed)
+    batch.end()
   }
   function rebuild() {
     const rect = stage.getBoundingClientRect()
     if (rect.width < 1 || rect.height < 1) return
     const scenePitch = min(24, rect.width / 72, rect.height / 48)
     const dpr = min(2, devicePixelRatio || 1)
-    w = round(max(4, min(8, scenePitch * .44)) * dpr)
+    w = round(max(3.5, min(6, scenePitch * .34)) * dpr)
     h = round(w * 1.32)
     scaleX = w / dpr / scenePitch
     scaleY = h / dpr / scenePitch
@@ -376,7 +500,10 @@
     canvas.style.height = canvas.height / dpr + 'px'
     cells = Array.from({length: cols * rows}, (_, i) => {
       const col = i % cols, row = floor(i / cols)
-      return {x: (col - (cols - 1) / 2) * scaleX, y: (row - (rows - 1) / 2) * scaleY, noise: hash(i), left: col * w, top: row * h}
+      const x=(col-(cols-1)/2)*scaleX, y=(row-(rows-1)/2)*scaleY
+      const slope=k=>Math.atan(.335*cos(x*.093+2*k)+.44*cos(x*.22+k)+.37*cos(x*.63+2*k)+.15*sin(y*.9))
+      return {x,y,noise:hash(i),jitter:hash(i+75)-.5,left:col*w,top:row*h,
+        p:8*(row*fieldCanvas.width+col),slope0:slope(0),slope1:slope(1)}
     })
     seedGrass()
     levels = new Float32Array(cells.length)
@@ -386,7 +513,7 @@
     draw()
   }
   function tick(now) {
-    if (now - last >= 15) {
+    if (now - last >= 12) {
       const dt = min(.1, (now-last)/1000)
       elapsed += dt
       last = now
