@@ -61,51 +61,14 @@ a:hover, button:hover {color: var(--accent)}
 .goo-blob:nth-child(2) {--goo-opacity: .82; transition-duration: .52s, .52s, .52s, .2s}
 .goo-blob:nth-child(3) {--goo-opacity: .7; transition-duration: .72s, .72s, .72s, .22s}
 
-/* A freestanding machined faceplate beside an unframed field of light. */
-.console {
-  display: grid; grid-template-columns: 44% 56%; height: clamp(324px,27.8vw,380px);
-  overflow: visible; isolation: isolate; background: transparent;
-}
-.panel {
-  display: flex; flex-direction: column; justify-content: space-between; position: relative;
-  padding: clamp(36px,3.35vw,46px) min(3.5vw,48px); color: #151618;
-  background: linear-gradient(120deg,#e8e8e7,#d6d6d5 57%,#cdcdcb);
-  border-right: 1px solid #080808; border-radius: 13px; overflow: hidden;
-  box-shadow: inset 0 1px 1px #fffd, inset 0 -1px 2px #0003, 0 10px 24px -14px #191a1b38;
-  container-type: inline-size;
-}
-.panel::before, .stamp::before {content: ''; position: absolute; inset: 0; pointer-events: none; background: url(grain.png); mix-blend-mode: overlay; opacity: .47}
-.panel::after {content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(210px circle at var(--sheen-x, 28%) var(--sheen-y, 18%), #ffffff85, transparent 72%); mix-blend-mode: soft-light; opacity: 0; transition: opacity .35s}
-.panel > * {position: relative; z-index: 1}
-.signal, .kicker, .counter, time, .pages, .directory small {font: 13px/1.3 var(--mono)}
+/* One freestanding field of light. Its boundary dissolves into the page. */
+.console {position: relative; width: min(100%, 900px); aspect-ratio: 1.8; margin-inline: auto; overflow: hidden; isolation: isolate; background: transparent}
+.display {position: absolute; inset: 0; overflow: hidden; background: transparent}
+.display canvas {position: absolute; inset: 0; width: 100%; height: 100%; --light-fade: radial-gradient(ellipse 54% 62% at 50% 50%, #000 0%, #000 38%, rgba(0,0,0,.86) 65%, rgba(0,0,0,.23) 89%, transparent 100%); -webkit-mask-image: var(--light-fade); mask-image: var(--light-fade)}
+.stamp::before {content: ''; position: absolute; inset: 0; pointer-events: none; background: url(grain.png); mix-blend-mode: overlay; opacity: .47}
+.signal, .kicker, time, .pages, .directory small {font: 13px/1.3 var(--mono)}
 .signal {display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 12px; letter-spacing: .08em}
 .signal i {display: block; flex: none; border-radius: 50%; width: 9px; height: 9px; background: #ff5a18; box-shadow: 0 0 0 1px #75220038, inset 0 1px 2px #ffc39a, 0 0 8px #ff510370, 0 1px 1px white}
-.panel h1 {font-size: clamp(44px,5.6vw,76px); letter-spacing: -.064em; font-weight: 500; line-height: 1.05; margin-left: -.05em; white-space: nowrap}
-.panel p {font-size: clamp(13px, 4.05cqw, 17px); margin-top: 17px; color: #444548; letter-spacing: .015em; text-wrap: balance}
-.controls {display: flex; gap: 8px; align-items: center; position: relative}
-.controls button {
-  width: clamp(40px,11.5cqw,50px); height: 36px; border-radius: 7px; color: #212223;
-  background: linear-gradient(#eeeeec,#d8d8d6); border: 1px solid #a3a3a1;
-  box-shadow: 0 1px 0 0 #8c8c8b, 0 2px 3px #15151832, inset 0 1px 1px white, inset 0 -1px 1px #ffffff70;
-}
-.controls button:hover {background: #f6f6f4; color: #212223}
-.controls button:active {transform: translateY(1px); background: #d3d3d1; box-shadow: inset 0 1px 3px #0002}
-.controls .icon {width: 17px; height: 17px}
-.counter {font-size: 14px; color: #545554; margin-left: 13px; white-space: nowrap; letter-spacing: .03em}
-.counter b {color: #191a1c}
-.speaker {margin-left: auto; width: 63px; height: 27px; background: radial-gradient(circle, #595957 0 1px,#929290 1.6px, transparent 2px) 0 0 / 9px 9px; filter: drop-shadow(0 1px 0 #fffb)}
-.panel .screw {width: 10px; height: 10px; position: absolute; border-radius: 50%; background: radial-gradient(circle at 30% 25%,#e2e2e0,#b5b5b4 64%,#a9a9a8); box-shadow: inset 0 1px 1.5px #0005, 0 1px 1px #fffd}
-.screw::before {content: ''; position: absolute; inset: 45% 20%; background: #868684; transform: rotate(-45deg); box-shadow: 0 .5px 0 #fffb}
-.screw:nth-of-type(1) {top: 14px; left: 14px}
-.screw:nth-of-type(2) {top: 14px; right: 14px; transform: rotate(80deg)}
-.screw:nth-of-type(3) {bottom: 14px; left: 14px; transform: rotate(105deg)}
-.screw:nth-of-type(4) {bottom: 14px; right: 14px; transform: rotate(25deg)}
-.display {position: relative; overflow: hidden; background: transparent}
-.display canvas {position: absolute; width: 100%; height: 100%; inset: 0}
-[data-mode=dark] .panel {background: linear-gradient(110deg,#4b4c4e,#38393c); color: var(--ink); box-shadow: inset 0 1px 1px #fff4}
-[data-mode=dark] .panel p, [data-mode=dark] .counter {color: #ddd}
-[data-mode=dark] .counter b {color: white}
-[data-mode=dark] .speaker, [data-mode=dark] .screw {filter: brightness(.6)}
 
 /* Index */
 .journal {margin-top: clamp(40px,4vw,64px)}
@@ -256,23 +219,8 @@ dialog input {width: 100%; font: inherit; background: transparent; color: inheri
 ::view-transition-old(root), ::view-transition-new(root) {mix-blend-mode: normal; animation-duration: .3s; animation-timing-function: cubic-bezier(.22,.61,.36,1)}
 ::view-transition-old(root) {animation-name: page-leave}
 ::view-transition-new(root) {animation-name: page-enter}
-@media (hover: hover) and (pointer: fine) {
-  .console:hover .panel::after {opacity: .72}
-}
-@media (min-width: 1450px) {
-  .console {height: 392px}
-  .panel {padding-inline: 55px}
-}
 @media (max-width: 980px) {
   .wrap {width: 91%}
-  .console {height: clamp(310px,36vw,355px); grid-template-columns: 44% 56%}
-  .panel {padding: 32px}
-  .panel h1 {font-size: 5.3vw}
-  .panel p {font-size: clamp(12px,3.85cqw,15px)}
-  .controls {gap: 6px}
-  .speaker {width: 36px}
-  .counter {margin-left: 4px}
-  .controls button {width: 36px; height: 34px}
   .directory {column-gap: 22px}
 }
 @media (max-width: 760px) {
@@ -290,20 +238,7 @@ dialog input {width: 100%; font: inherit; background: transparent; color: inheri
     box-shadow: 0 12px 16px -17px #0008; flex-wrap: wrap; gap: 8px 30px;
   }
   #menu.open {display: flex}
-  .console {height: auto; min-height: 0; display: flex; flex-direction: column-reverse; border-radius: 0}
-  .display {flex: none; aspect-ratio: 1.7 / 1}
-  .panel {min-height: 210px; padding: 19px 22px 17px; border: none; border-top: 1px solid #0a0b0c; border-radius: 9px; gap: 14px}
   .signal {font-size: 10px}
-  .panel h1 {font-size: clamp(39px,12vw,56px); line-height: 1.05}
-  .panel p {font-size: clamp(12px,3.5vw,14px); margin-top: 8px; max-width: 100%}
-  .controls {gap: 7px}
-  .controls button {height: 32px; width: 39px}
-  .controls .icon {width: 15px; height: 15px}
-  .speaker {width: 49px; height: 23px}
-  .screw:nth-of-type(1) {top: 11px; left: 10px}
-  .screw:nth-of-type(2) {top: 11px; right: 10px}
-  .screw:nth-of-type(3) {bottom: 11px; left: 10px}
-  .screw:nth-of-type(4) {bottom: 11px; right: 10px}
   .journal {margin-top: 37px}
   .section-bar {gap: 10px; padding-bottom: 11px}
   .section-bar h2 {font-size: 21px}
@@ -349,8 +284,6 @@ dialog input {width: 100%; font: inherit; background: transparent; color: inheri
   .neighbors a {max-width: 47%}
 }
 @media (min-width: 761px) and (max-width: 1120px) {
-  .display canvas {width: auto; aspect-ratio: 1.8; left: 50%; transform: translateX(-50%)}
-  .console {height: 30vw; min-height: 258px}
   .grid .entry {padding: 15px; gap: 9px}
   .grid .entry time {font-size: 12px}
   .grid .entry h3 {font-size: 17px}

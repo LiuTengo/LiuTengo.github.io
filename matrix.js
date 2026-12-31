@@ -116,7 +116,9 @@
   }
 
   const scenes = [['星环', orbit], ['月下山谷', alpine], ['眨眼小猫', cat], ['波形', wave]]
-  let scene = 0, elapsed = 0, last = 0, frame, visible = false
+  const SCENE_HOLD = 6.2, SCENE_FADE = 2.4
+  let scene = 0, outgoing = -1, fade = 1, nextSwitch = SCENE_HOLD
+  let elapsed = 0, last = 0, frame, visible = false
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   let running = !reduced.matches
   const cursor = {x: 0, y: 0, time: -10}
@@ -137,10 +139,12 @@
     ctx.clearRect(0, 0, canvas.width, canvas.height)
     ctx.drawImage(grid, 0, 0)
     ctx.fillStyle = palette.lit
-    const render = scenes[scene][1]
+    const render = scenes[scene][1], previous = outgoing >= 0 ? scenes[outgoing][1] : null
+    const mix = outgoing >= 0 ? clamp(fade / SCENE_FADE) : 1, eased = mix * mix * (3 - 2 * mix)
     const age = elapsed - cursor.time, burstAge = elapsed - impulse.time
     cells.forEach(({x, y, left, top, noise}, i) => {
       let value = render(x, y, elapsed, noise)
+      if (previous) value = previous(x, y, elapsed, noise) * (1 - eased) + value * eased
       if (age < 1.2) {
         const distance = hypot(x-cursor.x,y-cursor.y)
         value += max(0, 1-abs(distance-9*age)*.4) * (.65-.54*age)
@@ -171,8 +175,17 @@
   }
   function tick(now) {
     if (now - last >= 55) {
-      elapsed += min(.1, (now-last)/1000)
+      const dt = min(.1, (now-last)/1000)
+      elapsed += dt
       last = now
+      if (outgoing < 0 && elapsed >= nextSwitch) {
+        outgoing = scene
+        scene = (scene + 1) % scenes.length
+        fade = 0
+        nextSwitch = elapsed + SCENE_HOLD
+        canvas.setAttribute('aria-label', `点阵动画：${scenes[scene][0]}`)
+      }
+      if (outgoing >= 0 && (fade += dt) >= SCENE_FADE) { outgoing = -1; fade = 1 }
       draw()
     }
     frame = requestAnimationFrame(tick)
@@ -181,15 +194,6 @@
     cancelAnimationFrame(frame)
     if (visible && running && !document.hidden) frame = requestAnimationFrame(tick)
   }
-  document.querySelectorAll('[data-step]').forEach(button => button.onclick = () => {
-    scene = (scene + Number(button.dataset.step) + scenes.length) % scenes.length
-    document.querySelector('.counter b').textContent = String(scene + 1).padStart(2,'0')
-    canvas.setAttribute('aria-label', `点阵动画：${scenes[scene][0]}`)
-    cursor.time = -10
-    impulse.time = -10
-    elapsed = 0
-    draw()
-  })
   canvas.addEventListener('pointermove', event => {
     if (!running || event.pointerType === 'touch') return
     cursor.x = (event.offsetX / canvas.clientWidth - .5)*cols
@@ -207,7 +211,11 @@
     cursor.y = impulse.y
     cursor.time = elapsed
   })
-  reduced.onchange = () => { running = !reduced.matches; sync() }
+  reduced.onchange = () => {
+    running = !reduced.matches
+    if (!running) { outgoing = -1; fade = 1; nextSwitch = elapsed + SCENE_HOLD; draw() }
+    sync()
+  }
   document.addEventListener('visibilitychange', sync)
   new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync() }).observe(canvas)
   new MutationObserver(() => {

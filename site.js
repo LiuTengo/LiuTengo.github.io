@@ -305,16 +305,6 @@
     setTimeout(() => ping.remove(), 700)
   }, {passive: true})
 
-  // The brushed faceplate catches a soft light that follows the pointer.
-  const faceplate = $('.panel')
-  if (faceplate && matchMedia('(hover: hover) and (pointer: fine)').matches) {
-    faceplate.addEventListener('pointermove', event => {
-      const rect = faceplate.getBoundingClientRect()
-      faceplate.style.setProperty('--sheen-x', (Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)) * 100).toFixed(1) + '%')
-      faceplate.style.setProperty('--sheen-y', (Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height)) * 100).toFixed(1) + '%')
-    }, {passive: true})
-  }
-
   // Gooey controls: three lagged blobs below the buttons are fused by an SVG threshold filter.
   // The lead blob reaches the next button first; the slower tail stretches, pinches off and dissolves.
   if (!reducedMotion.matches && matchMedia('(hover: hover) and (pointer: fine)').matches) {
