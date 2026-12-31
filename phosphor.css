@@ -49,22 +49,32 @@ a:hover, button:hover {color: var(--accent)}
 .tools .github {width: 46px; justify-items: end; position: relative}
 .github::before {content: ''; height: 18px; position: absolute; left: 2px; width: 1px; background: var(--line)}
 #menu-toggle, [aria-expanded=false] .i-close, [aria-expanded=true] .i-menu,
-#pause:not(.paused) .i-play, .paused .i-pause, [data-mode=dark] .i-moon, :root:not([data-mode=dark]) .i-sun {display: none}
+[data-mode=dark] .i-moon, :root:not([data-mode=dark]) .i-sun {display: none}
 
-/* Machined faceplate and recessed LED glass */
+/* Liquid solder: lagged blobs pass through a threshold filter and pinch apart between buttons. */
+.svg-defs {position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none}
+.goo-host {position: relative; isolation: isolate}
+.goo-host > :not(.goo-layer) {position: relative; z-index: 1}
+.goo-layer {position: absolute; inset: 0; z-index: 0; pointer-events: none; filter: url(#gooey-filter)}
+.goo-blob {position: absolute; top: 0; left: 0; display: block; border-radius: 999px; opacity: 0; background: linear-gradient(135deg, #ffad7e, var(--accent) 52%, #ef440c); box-shadow: 0 0 10px #fa571d66; transition-property: transform, width, height, opacity; transition-duration: .34s, .34s, .34s, .18s; transition-timing-function: cubic-bezier(.22,.8,.24,1); will-change: transform, width, height}
+.goo-layer.is-active .goo-blob {opacity: var(--goo-opacity, .94)}
+.goo-blob:nth-child(2) {--goo-opacity: .82; transition-duration: .52s, .52s, .52s, .2s}
+.goo-blob:nth-child(3) {--goo-opacity: .7; transition-duration: .72s, .72s, .72s, .22s}
+
+/* A freestanding machined faceplate beside an unframed field of light. */
 .console {
   display: grid; grid-template-columns: 44% 56%; height: clamp(324px,27.8vw,380px);
-  overflow: hidden; isolation: isolate; border-radius: 13px; background: #121415;
-  box-shadow: 0 0 0 1px #1113, 0 2px 2px #17181922, 0 10px 24px -12px #191a1b38;
+  overflow: visible; isolation: isolate; background: transparent;
 }
 .panel {
   display: flex; flex-direction: column; justify-content: space-between; position: relative;
   padding: clamp(36px,3.35vw,46px) min(3.5vw,48px); color: #151618;
   background: linear-gradient(120deg,#e8e8e7,#d6d6d5 57%,#cdcdcb);
-  border-right: 1px solid #080808; box-shadow: inset 0 1px 1px #fffd, inset 0 -1px 2px #0003;
+  border-right: 1px solid #080808; border-radius: 13px; overflow: hidden;
+  box-shadow: inset 0 1px 1px #fffd, inset 0 -1px 2px #0003, 0 10px 24px -14px #191a1b38;
   container-type: inline-size;
 }
-.panel::before, .display::after, .stamp::before {content: ''; position: absolute; inset: 0; pointer-events: none; background: url(grain.png); mix-blend-mode: overlay; opacity: .47}
+.panel::before, .stamp::before {content: ''; position: absolute; inset: 0; pointer-events: none; background: url(grain.png); mix-blend-mode: overlay; opacity: .47}
 .panel::after {content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(210px circle at var(--sheen-x, 28%) var(--sheen-y, 18%), #ffffff85, transparent 72%); mix-blend-mode: soft-light; opacity: 0; transition: opacity .35s}
 .panel > * {position: relative; z-index: 1}
 .signal, .kicker, .counter, time, .pages, .directory small {font: 13px/1.3 var(--mono)}
@@ -72,13 +82,13 @@ a:hover, button:hover {color: var(--accent)}
 .signal i {display: block; flex: none; border-radius: 50%; width: 9px; height: 9px; background: #ff5a18; box-shadow: 0 0 0 1px #75220038, inset 0 1px 2px #ffc39a, 0 0 8px #ff510370, 0 1px 1px white}
 .panel h1 {font-size: clamp(44px,5.6vw,76px); letter-spacing: -.064em; font-weight: 500; line-height: 1.05; margin-left: -.05em; white-space: nowrap}
 .panel p {font-size: clamp(13px, 4.05cqw, 17px); margin-top: 17px; color: #444548; letter-spacing: .015em; text-wrap: balance}
-.controls {display: flex; gap: 8px; align-items: center}
+.controls {display: flex; gap: 8px; align-items: center; position: relative}
 .controls button {
   width: clamp(40px,11.5cqw,50px); height: 36px; border-radius: 7px; color: #212223;
   background: linear-gradient(#eeeeec,#d8d8d6); border: 1px solid #a3a3a1;
   box-shadow: 0 1px 0 0 #8c8c8b, 0 2px 3px #15151832, inset 0 1px 1px white, inset 0 -1px 1px #ffffff70;
 }
-.controls button:hover {background: #f6f6f4}
+.controls button:hover {background: #f6f6f4; color: #212223}
 .controls button:active {transform: translateY(1px); background: #d3d3d1; box-shadow: inset 0 1px 3px #0002}
 .controls .icon {width: 17px; height: 17px}
 .counter {font-size: 14px; color: #545554; margin-left: 13px; white-space: nowrap; letter-spacing: .03em}
@@ -90,13 +100,11 @@ a:hover, button:hover {color: var(--accent)}
 .screw:nth-of-type(2) {top: 14px; right: 14px; transform: rotate(80deg)}
 .screw:nth-of-type(3) {bottom: 14px; left: 14px; transform: rotate(105deg)}
 .screw:nth-of-type(4) {bottom: 14px; right: 14px; transform: rotate(25deg)}
-.display {position: relative; overflow: hidden; background: #111416}
+.display {position: relative; overflow: hidden; background: transparent}
 .display canvas {position: absolute; width: 100%; height: 100%; inset: 0}
-.display::after {mix-blend-mode: normal; background: linear-gradient(150deg,#ffffff0b,transparent 40%),radial-gradient(ellipse at center,transparent 60%,#0004); box-shadow: inset 0 0 12px 3px #000a; opacity: 1}
 [data-mode=dark] .panel {background: linear-gradient(110deg,#4b4c4e,#38393c); color: var(--ink); box-shadow: inset 0 1px 1px #fff4}
 [data-mode=dark] .panel p, [data-mode=dark] .counter {color: #ddd}
 [data-mode=dark] .counter b {color: white}
-[data-mode=dark] .console {box-shadow: 0 0 0 1px #ffffff26}
 [data-mode=dark] .speaker, [data-mode=dark] .screw {filter: brightness(.6)}
 
 /* Index */
@@ -106,7 +114,7 @@ a:hover, button:hover {color: var(--accent)}
 .section-bar h2 {font-size: 23px; letter-spacing: .01em; line-height: 1.35}
 .kicker {font-size: 12px; letter-spacing: .08em; color: var(--secondary); margin-top: 5px}
 .views {margin-left: auto; gap: 5px}
-.views button {border-radius: 5px; color: var(--secondary); width: 34px; height: 32px}
+.views button {border-radius: 5px; color: var(--secondary); width: 34px; height: 32px; background: var(--bg)}
 .views button[aria-pressed=true], .views button:hover {background: var(--soft); color: var(--ink)}
 .views .icon {width: 19px; height: 19px}
 /* Recessed tag selector: each chip doubles as a small status display. */
@@ -133,7 +141,7 @@ a:hover, button:hover {color: var(--accent)}
 .tag-chip[aria-pressed=true] .tag-hash {color: var(--accent)}
 .tag-chip[aria-pressed=true] .tag-count {background: transparent; color: inherit; border: 1px solid currentColor; opacity: .72}
 .tag-chip:disabled, .tag-chip:disabled:hover {opacity: .36; color: var(--secondary); border-style: dashed; background: transparent; box-shadow: none; cursor: not-allowed}
-.filter-toggle {min-height: 31px; padding: 4px 9px; font-size: 11.5px; color: var(--secondary); border: 1px dashed var(--line); border-radius: 4px; background: transparent}
+.filter-toggle {min-height: 31px; padding: 4px 9px; font-size: 11.5px; color: var(--secondary); border: 1px dashed var(--line); border-radius: 4px; background: var(--surface)}
 .filter-toggle::after {content: '+'; margin-left: 6px; font: 12px/1 var(--mono); color: var(--accent)}
 .filter-toggle[aria-expanded=true]::after {content: '−'}
 .filter-toggle:hover {border-color: var(--secondary); color: var(--ink)}
@@ -282,9 +290,9 @@ dialog input {width: 100%; font: inherit; background: transparent; color: inheri
     box-shadow: 0 12px 16px -17px #0008; flex-wrap: wrap; gap: 8px 30px;
   }
   #menu.open {display: flex}
-  .console {height: auto; min-height: 0; display: flex; flex-direction: column-reverse; border-radius: 9px}
+  .console {height: auto; min-height: 0; display: flex; flex-direction: column-reverse; border-radius: 0}
   .display {flex: none; aspect-ratio: 1.7 / 1}
-  .panel {min-height: 210px; padding: 19px 22px 17px; border: none; border-top: 1px solid #0a0b0c; gap: 14px}
+  .panel {min-height: 210px; padding: 19px 22px 17px; border: none; border-top: 1px solid #0a0b0c; border-radius: 9px; gap: 14px}
   .signal {font-size: 10px}
   .panel h1 {font-size: clamp(39px,12vw,56px); line-height: 1.05}
   .panel p {font-size: clamp(12px,3.5vw,14px); margin-top: 8px; max-width: 100%}
@@ -365,5 +373,5 @@ dialog input {width: 100%; font: inherit; background: transparent; color: inheri
 }
 @media print {
   .reveal-wait {opacity: 1 !important; transform: none !important}
-  .scroll-progress, .to-top, .signal-ping {display: none !important}
+  .scroll-progress, .to-top, .signal-ping, .goo-layer {display: none !important}
 }

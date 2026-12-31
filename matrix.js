@@ -1,7 +1,7 @@
-// The glass is a fixed-resolution LED panel: scenes supply intensity, not RGB.
+// A frameless, fixed-resolution light field: scenes provide intensity, not RGB.
 (() => {
   const canvas = document.querySelector('.display canvas')
-  const ctx = canvas.getContext('2d', {alpha: false})
+  const ctx = canvas.getContext('2d')
   if (!ctx) return
   const {sin, cos, sqrt, abs, hypot, max, min, exp, floor, round} = Math
   const clamp = n => min(1, max(0, n))
@@ -13,18 +13,33 @@
   grid.width = canvas.width
   grid.height = canvas.height
   const base = grid.getContext('2d')
-  base.fillStyle = '#0b0e10'
-  base.fillRect(0, 0, grid.width, grid.height)
   const lamp = new Path2D()
   lamp.roundRect(1.25, 1.25, 9.5, 9.5, 2.1)
-  const cells = Array.from({length: cols * rows}, (_, i) => {
-    const x = i % cols, y = floor(i / cols), noise = hash(i)
-    base.setTransform(1, 0, 0, 1, x * pitch, y * pitch)
-    base.globalAlpha = 0.56 + noise * .28
-    base.fillStyle = '#202427'
-    base.fill(lamp)
-    return {x: x - 40, y: y - 22, noise, left: x * pitch, top: y * pitch}
-  })
+  const ember = new Path2D()
+  ember.roundRect(4.45, 4.45, 3.1, 3.1, .95)
+  const root = document.documentElement
+  const palettes = {
+    light: {lit: '#ff5415', ember: '#25272a', emberAlpha: [.12, .2], bloom: [255, 104, 54], halo: [.54, .36]},
+    dark: {lit: '#eeffff', ember: '#e8f5fa', emberAlpha: [.035, .075], bloom: [206, 236, 244], halo: [.41, .33]}
+  }
+  const getPalette = () => palettes[root.dataset.mode === 'dark' ? 'dark' : 'light']
+  let palette = getPalette()
+  const cells = Array.from({length: cols * rows}, (_, i) => ({
+    x: i % cols - 40, y: floor(i / cols) - 22, noise: hash(i),
+    left: (i % cols) * pitch, top: floor(i / cols) * pitch
+  }))
+  // Bare dies float directly over the page instead of sitting behind dark glass.
+  function paintBase() {
+    base.clearRect(0, 0, grid.width, grid.height)
+    base.fillStyle = palette.ember
+    for (const {left, top, noise} of cells) {
+      base.setTransform(1, 0, 0, 1, left, top)
+      base.globalAlpha = palette.emberAlpha[0] + noise * (palette.emberAlpha[1] - palette.emberAlpha[0])
+      base.fill(ember)
+    }
+    base.setTransform(1, 0, 0, 1, 0, 0)
+    base.globalAlpha = 1
+  }
 
   const stars = [[-32,-10,3],[-17,-16,2],[30,7,3],[18,15,2],[11,-19,1],[-34,17,1]]
   function sky(x, y, t, noise) {
@@ -103,20 +118,25 @@
   const scenes = [['星环', orbit], ['月下山谷', alpine], ['眨眼小猫', cat], ['波形', wave]]
   let scene = 0, elapsed = 0, last = 0, frame, visible = false
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-  let paused = reduced.matches
-  const pause = document.querySelector('#pause')
+  let running = !reduced.matches
   const cursor = {x: 0, y: 0, time: -10}
   const impulse = {x: 0, y: 0, time: -10}
-  // One pixel per lamp for the diffuse halo, so bloom doesn't need a blur per LED.
+  // One pixel per lamp produces the diffuse halo without blurring every LED.
   const bloom = document.createElement('canvas')
   bloom.width = cols
   bloom.height = rows
   const glow = bloom.getContext('2d')
   const pixels = glow.createImageData(cols, rows)
-  for (let i=0; i<cells.length; i++) pixels.data.set([206,236,244,0], i*4)
+  function paintBloom() {
+    for (let i = 0; i < cells.length; i++) pixels.data.set([...palette.bloom, 0], i * 4)
+  }
   function draw() {
+    ctx.globalCompositeOperation = 'source-over'
+    ctx.globalAlpha = 1
+    ctx.filter = 'none'
+    ctx.clearRect(0, 0, canvas.width, canvas.height)
     ctx.drawImage(grid, 0, 0)
-    ctx.fillStyle = '#eeffff'
+    ctx.fillStyle = palette.lit
     const render = scenes[scene][1]
     const age = elapsed - cursor.time, burstAge = elapsed - impulse.time
     cells.forEach(({x, y, left, top, noise}, i) => {
@@ -135,14 +155,14 @@
         ctx.globalAlpha = level
         ctx.fill(lamp)
       }
-      pixels.data[i*4+3] = round(level*255)
+      pixels.data[i * 4 + 3] = round(level * 255)
     })
     glow.putImageData(pixels, 0, 0)
     ctx.resetTransform()
     ctx.globalCompositeOperation = 'lighter'
-    ctx.globalAlpha = .41
+    ctx.globalAlpha = palette.halo[0]
     ctx.drawImage(bloom, 0, 0, canvas.width, canvas.height)
-    ctx.globalAlpha = .33
+    ctx.globalAlpha = palette.halo[1]
     ctx.filter = 'blur(15px)'
     ctx.drawImage(bloom, 0, 0, canvas.width, canvas.height)
     ctx.filter = 'none'
@@ -159,10 +179,7 @@
   }
   function sync() {
     cancelAnimationFrame(frame)
-    pause.classList.toggle('paused', paused)
-    pause.title = paused ? '播放动画' : '暂停动画'
-    pause.setAttribute('aria-label', pause.title)
-    if (visible && !paused && !document.hidden) frame = requestAnimationFrame(tick)
+    if (visible && running && !document.hidden) frame = requestAnimationFrame(tick)
   }
   document.querySelectorAll('[data-step]').forEach(button => button.onclick = () => {
     scene = (scene + Number(button.dataset.step) + scenes.length) % scenes.length
@@ -174,14 +191,14 @@
     draw()
   })
   canvas.addEventListener('pointermove', event => {
-    if (paused || event.pointerType === 'touch') return
+    if (!running || event.pointerType === 'touch') return
     cursor.x = (event.offsetX / canvas.clientWidth - .5)*cols
     cursor.y = (event.offsetY / canvas.clientHeight - .5)*rows
     cursor.time = elapsed
   })
-  // A press launches a brighter ring through the LEDs, on touch screens too.
+  // A press launches a brighter ring through the lamps, on touch screens too.
   canvas.addEventListener('pointerdown', event => {
-    if (paused) return
+    if (!running) return
     const rect = canvas.getBoundingClientRect()
     impulse.x = ((event.clientX - rect.left) / rect.width - .5)*cols
     impulse.y = ((event.clientY - rect.top) / rect.height - .5)*rows
@@ -190,11 +207,19 @@
     cursor.y = impulse.y
     cursor.time = elapsed
   })
-  pause.onclick = () => { paused = !paused; sync() }
-  reduced.onchange = () => { paused = reduced.matches; sync() }
+  reduced.onchange = () => { running = !reduced.matches; sync() }
   document.addEventListener('visibilitychange', sync)
   new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync() }).observe(canvas)
+  new MutationObserver(() => {
+    const next = getPalette()
+    if (next === palette) return
+    palette = next
+    paintBase()
+    paintBloom()
+    draw()
+  }).observe(root, {attributes: true, attributeFilter: ['data-mode']})
+  paintBase()
+  paintBloom()
   draw()
   sync()
 })()
-

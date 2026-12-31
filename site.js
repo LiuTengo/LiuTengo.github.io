@@ -315,6 +315,63 @@
     }, {passive: true})
   }
 
+  // Gooey controls: three lagged blobs below the buttons are fused by an SVG threshold filter.
+  // The lead blob reaches the next button first; the slower tail stretches, pinches off and dissolves.
+  if (!reducedMotion.matches && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    document.querySelectorAll('[data-gooey]').forEach(host => {
+      host.classList.add('goo-host')
+      const layer = document.createElement('span')
+      layer.className = 'goo-layer'
+      layer.setAttribute('aria-hidden', 'true')
+      const blobs = Array.from({length: 3}, () => {
+        const blob = document.createElement('i')
+        blob.className = 'goo-blob'
+        layer.append(blob)
+        return blob
+      })
+      host.append(layer)
+      let activeTarget
+      function targetOf(node) {
+        if (!(node instanceof Element)) return null
+        const target = node.closest('button, a[href]')
+        return target && host.contains(target) ? target : null
+      }
+      function place(target, immediate) {
+        const box = layer.getBoundingClientRect(), rect = target.getBoundingClientRect(), pad = 2.5
+        for (const blob of blobs) {
+          if (immediate) blob.style.transition = 'none'
+          blob.style.width = rect.width + pad * 2 + 'px'
+          blob.style.height = rect.height + pad * 2 + 'px'
+          blob.style.transform = `translate3d(${rect.left - box.left - pad}px,${rect.top - box.top - pad}px,0)`
+        }
+        if (immediate) requestAnimationFrame(() => {
+          for (const blob of blobs) blob.style.transition = ''
+          layer.classList.add('is-active')
+        })
+      }
+      function moveTo(target) {
+        if (!target || target.matches(':disabled')) { hide(); return }
+        if (activeTarget === target && layer.classList.contains('is-active')) return
+        const first = !activeTarget
+        activeTarget = target
+        place(target, first)
+      }
+      function hide() {
+        activeTarget = undefined
+        layer.classList.remove('is-active')
+      }
+      host.addEventListener('pointerover', event => moveTo(targetOf(event.target)))
+      host.addEventListener('pointerdown', event => moveTo(targetOf(event.target)))
+      host.addEventListener('pointerleave', hide)
+      host.addEventListener('focusin', event => moveTo(targetOf(event.target)))
+      host.addEventListener('focusout', event => { if (!host.contains(event.relatedTarget)) hide() })
+      addEventListener('resize', hide, {passive: true})
+      reducedMotion.addEventListener('change', hide)
+      // Faceted tag buttons are replaced after every click; clear a stale blob until the next hover.
+      new MutationObserver(() => { if (activeTarget && !activeTarget.isConnected) hide() }).observe(host, {childList: true, subtree: true})
+    })
+  }
+
   document.querySelectorAll('.highlight').forEach(block => {
     const code = block.querySelector('.code pre')
     if (!code || !navigator.clipboard) return
