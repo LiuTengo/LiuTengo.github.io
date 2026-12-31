@@ -121,10 +121,9 @@
     pen.font='bold 56px monospace'
     pen.textAlign='center'
     pen.textBaseline='middle'
-    ;['#b05848','#d4ac3e','#88658b','#fff4d0','#fff','#fff'].forEach((color,i)=>{
-      pen.fillStyle=color
-      pen.fillText(i<4?'*':i===4?'.':'+',32+i*64,32)
-    })
+    pen.fillStyle='#fff'
+    pen.fillText('.',288,32)
+    pen.fillText('+',352,32)
     const halo=pen.createRadialGradient(416,32,0,416,32,31)
     halo.addColorStop(0,'#fff')
     halo.addColorStop(.22,'#ffffff99')
@@ -140,12 +139,13 @@
     shade.addColorStop(1,'rgba(23,33,20,.92)')
     pen.fillStyle=shade
     pen.fillRect(448,0,64,64)
-    const mist=pen.createRadialGradient(544,32,0,544,32,31)
-    mist.addColorStop(0,'#fffffa')
-    mist.addColorStop(.42,'#fffffa99')
-    mist.addColorStop(1,'#fffffa00')
-    pen.fillStyle=mist
-    pen.fillRect(512,0,64,64)
+    pen.font='bold 48px monospace'
+    pen.fillStyle='#fff'
+    pen.fillText('|',544,32)
+    // Filter the narrow vertical stroke before minification to avoid striping.
+    pen.filter='blur(2.8px)'
+    pen.fillText('|',544,32)
+    pen.filter='none'
   }
   paintExtras()
 
@@ -202,6 +202,7 @@
           ink.rotate(-.32)
           ink.fillText(row===10?'i':'!',6,-4)
           ink.fillText(row===9?':':'l',-7,1)
+          ink.fillText(row===10?'.':';',1,-6)
         } else if(row===4 || row===5 || row===7){
           // Three needles spreading from a common twig.
           ink.font='bold 16px Consolas, monospace'
@@ -265,7 +266,7 @@
   function tintStrokes(){
     // Cache curved six-character strands, with brighter tips and darker roots.
     batch.invalidate(strokes)
-    strokes.width = tile*angles
+    strokes.width = tile*(angles+1)
     strokes.height = tile*tones*(batch.dual?2:1)
     const pen=strokes.getContext('2d')
     pen.font='bold 9px Consolas, monospace'
@@ -289,7 +290,21 @@
         y-=dy*6
       }
     }
-
+    // Petals share the grass sheet and are drawn between successive blades.
+    const petals=['#ad6048','#c09c41','#856584','#ede3bb']
+    for(let pass=0;pass<(batch.dual?2:1);pass++) for(let style=0;style<4;style++){
+      pen.save()
+      pen.setTransform(1,0,0,1,(angles+.5)*tile,(pass*tones+style+.5)*tile)
+      pen.fillStyle=petals[style]
+      pen.font='bold 19px Consolas, monospace'
+      for(let n=0;n<5;n++){
+        pen.rotate(2*Math.PI/5)
+        pen.fillText(n%2?'i':':',0,-9)
+      }
+      pen.fillStyle='#d7b45e'
+      pen.fillText('o',0,0)
+      pen.restore()
+    }
   }
   function seedGrass(){
     const W=cols*scaleX, H=rows*scaleY
@@ -298,7 +313,7 @@
       const depth=hash(i+256), x=(hash(i+920)-.5)*(W+7)
       const y=ground(x,H)+depth*H*.145+hash(i+32)*.8
       const length=(2.15+hash(i+100)*3.5)*(1+depth*.37)
-      return {x,y,length,depth,lean:hash(i+33)-.5,style:i%4,flower:i%19===0 && depth<.43}
+      return {x,y,length,depth,brush:0,brushed:-1,lean:hash(i+33)-.5,style:i%4,flower:i%19===0 && depth<.43}
     }).sort((a,b)=>a.y-b.y)
   }
   const ground=(x,H)=>H*.355+1.25*sin(x*.1)+.4*cos(x*.52)
@@ -313,8 +328,7 @@
   function meadow(t){
     const W=cols*scaleX,H=rows*scaleY, unit=w/scaleX
     batch.add(extras,449,0,62,64,0,H*.79*unit,W*unit,H*.23*unit,1-night*.24)
-    const flowers=[]
-    for(const {x,y,length,depth,lean,style,flower} of blades){
+    for(const {x,y,length,depth,lean,style,flower,brush,brushed} of blades){
       // A moving front crosses the slope. The finer eddies break up its edge.
       const drift=x-6*t+2*sin(.57*t+y*.23)
       const eddy=air(drift*.072,y*.19+.21*t)
@@ -322,7 +336,9 @@
       const crest=clamp(.45+.67*front+.39*eddy)
       const breeze=.26*eddy+.21*air(.29*x-1.36*t,.53*y+.23*t)+.09*sin(t*2.1+x*.63+lean*4)
       const push=gust(x,y-length*.56,.22*(1-depth),t)
-      const bend=.04+lean*.65+breeze+crest*.89+push*1.35
+      const age=t-brushed
+      const sweep=age<1 ? brush*exp(-4*age)*cos(6*age) : 0
+      const bend=.04+lean*.65+breeze+crest*.89+push*1.35+sweep
       const sun=.51+.17*air(x*.08-.24*t,y*.22+eddy)+.17*crest+.11*front+.18*lean
       const orientation = min(angles-1,max(0,round((bend+lean*.2)/.08)+13))
       const light = clamp(sun-.16+.15*sin(bend)-.13*depth)
@@ -336,12 +352,9 @@
           px+=sin(angle)*span/9
           py-=cos(angle)*span/9
         }
-        flowers.push({px,py,style})
+        const size=min(h*3.15,span*.31)
+        batch.add(strokes,angles*tile,style*tile,tile,tile,px-size/2,py-size/2,size,size,(1-night)*(.68+.31*light))
       }
-    }
-    const size=h*2.45
-    for(const {px,py,style} of flowers){
-      batch.add(extras,style*64,0,64,64,px-size/2,py-size/2,size,size,1-night)
     }
   }
   // Sample the two bark contours in growth order, from the roots up.
@@ -353,18 +366,22 @@
       trunk.push({x:(l[0]+r[0])/2,y:(l[1]+r[1])/2,r:max(.28,(r[0]-l[0])/2)})
     }
   }
-  section([-5,1,4,-3,-5,-10,3,-16],[8,1,6,-3,-1,-8,5,-15])
-  section([3,-16,9,-21,0,-23,9,-30],[5,-15,11,-21,4,-22,9,-30])
+  section([-6,1,3,-3,-5.5,-10,2.88,-16],[9,1,6.8,-3,-.55,-8,5.12,-15])
+  section([2.88,-16,9,-21,0,-23,9,-30],[5.12,-15,11,-21,4,-22,9,-30])
   let treeX,treeY,treeScale
   function valleyMist(t){
     const W=cols*scaleX,H=rows*scaleY,unit=w/scaleX
-    for(let layer=0;layer<2;layer++){
-      for(let i=0;i<14;i++){
-        const x=((i/14*(W+48)+t*(layer ? .69 : 1.05)+layer*17)%(W+48))-24
-        const y=H*(.528+layer*.086)+1.45*sin(x*.15+t*.17)+.95*cos(i*3+t*.23)
-        const width=22+17*hash(i+17), height=3+4*hash(i+45)
-        const opacity=(.21+.13*sin(i*7+t*.31))*(1-.61*night)
-        batch.add(extras,513,1,62,62,(x-width/2)*unit,(y-height/2)*unit,width*unit,height*unit,opacity)
+    // Fixed vertical strokes; only position and opacity drift with the air.
+    for(let layer=0;layer<3;layer++){
+      const count=ceil(cols*1.16)
+      for(let i=0;i<count;i++){
+        const x=((i*W/count+t*(.55+layer*.19))%W)
+        const y=H*(.53+layer*.076)+1.35*sin(x*.15+t*.17)+.7*cos(x*.28-t*.19)
+        const mist=(.44+.28*sin(x*.21-t*.33+layer)+.18*cos(x*.43-t*.5))*(1-.59*night)
+        for(let j=-4;j<=4;j++){
+          const alpha=mist*(1-abs(j)*.2)*.55
+          batch.add(extras,513,1,62,62,round(x*unit)+j%2*w*.34-w*1.45,(y*unit+j*h*.83)-h*.65,w*2.9,h*1.3,alpha)
+        }
       }
     }
   }
@@ -405,16 +422,6 @@
       g.lineTo(W/2,H)
       fill(shade)
     }
-    // A distant stand of firs follows the slope.
-    for(let i=0;i<W*.84;i++){
-      const x = hash(i+8)*W-W/2, y = H*.21+1.3*sin(x*.09)-x*.012
-      const h = (1+hash(i+32)*4)*(x>9?1.15:.76)
-      g.beginPath()
-      g.moveTo(x-h*.16,y)
-      g.lineTo(x+wind(x)*.24,y-h)
-      g.lineTo(x+h*.16,y)
-      fill(grey(41+54*hash(i+81),6))
-    }
     const size = min(1.22,H/51,W/76)
     const base = -W/2+max(W*.065,6*size), rootY = ground(base,H)+1
     g.save()
@@ -424,11 +431,11 @@
     g.lineCap = 'round'
     // Curved trunk with staggered, wind-sculpted boughs.
     g.beginPath()
-    g.moveTo(-5,1)
-    g.bezierCurveTo(4,-3,-5,-10,3,-16)
+    g.moveTo(-6,1)
+    g.bezierCurveTo(3,-3,-5.5,-10,2.88,-16)
     g.bezierCurveTo(9,-21,0,-23,9,-30)
-    g.bezierCurveTo(4,-22,11,-21,5,-15)
-    g.bezierCurveTo(-1,-8,6,-3,8,1)
+    g.bezierCurveTo(4,-22,11,-21,5.12,-15)
+    g.bezierCurveTo(-.55,-8,6.8,-3,9,1)
     fill(grey(237,3))
     const boughs = [[2,-12,-14,-15,8],[3,-15,16,-12,8],[6,-20,21,-19,8],[5,-19,-7,-22,9],[5,-24,14,-25,7],[6,-26,1,-27,6],[7,-28,9,-31,7]]
     boughs.forEach(([x,y,a,b,r],j)=>{
@@ -616,15 +623,47 @@
     last = performance.now()
     if (visible && running && !document.hidden) frame = requestAnimationFrame(tick)
   }
+  // Sweep the entire segment so fast mouse movements do not skip tufts.
+  let drag=null
+  function brushGrass(x,y){
+    const dx=x-drag.x, dy=y-drag.y, len=dx*dx+dy*dy
+    if(len<.015) return
+    const force=Math.tanh(dx*1.7+abs(dy)*.6)
+    for(const blade of blades){
+      const bx=blade.x-drag.x, by=blade.y-blade.length*.65-drag.y
+      const u=clamp((bx*dx+by*dy)/len)
+      const d2=(bx-u*dx)**2+(by-u*dy)**2
+      if(d2>22) continue
+      const impulse=1.65*force*(1-d2/22)**2
+      if(abs(impulse)<abs(blade.brush)*exp(-5*(elapsed-blade.brushed))) continue
+      blade.brush=impulse
+      blade.brushed=elapsed
+    }
+    drag.x=x
+    drag.y=y
+  }
+  for(const type of ['pointerup','pointercancel','lostpointercapture']){
+    canvas.addEventListener(type,event=>{if(drag?.id===event.pointerId) drag=null})
+  }
   canvas.addEventListener('pointermove', event => {
     if (!running || event.pointerType === 'touch') return
     cursor.x = (event.offsetX / canvas.clientWidth - .5) * cols * scaleX
     cursor.y = (event.offsetY / canvas.clientHeight - .5) * rows * scaleY
+    if(drag?.id===event.pointerId && (event.buttons & 1)){
+      brushGrass(cursor.x,cursor.y)
+      cursor.time=-10
+      return
+    }
     cursor.time = elapsed
   })
   canvas.addEventListener('pointerdown', event => {
     if (!running || event.button !== 0) return
     const rect = canvas.getBoundingClientRect()
+    if(event.pointerType==='mouse'){
+      if(event.isTrusted) canvas.setPointerCapture(event.pointerId)
+      drag={id:event.pointerId,x:(event.clientX-rect.left-rect.width/2)*cols*scaleX/rect.width,
+        y:(event.clientY-rect.top-rect.height/2)*rows*scaleY/rect.height}
+    }
     if (gusts.length >= 5) gusts.shift()
     gusts.push({
       x: ((event.clientX-rect.left)/rect.width-.5)*cols*scaleX,
