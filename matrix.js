@@ -1,5 +1,4 @@
-// A full-bleed adaptive light field. The solid atmosphere sits behind the canvas;
-// this layer only draws lamps, so the matrix can extend right to the viewport edges.
+// Fixed ASCII grid with a cached glyph atlas.
 (() => {
   const canvas = document.querySelector('.display canvas')
   const ctx = canvas.getContext('2d')
@@ -9,26 +8,18 @@
   const hash = n => { const s = sin(n * 12.9898 + 78.233) * 43758.545; return s - floor(s) }
   const root = document.documentElement
   const stage = canvas.parentElement
-  const palettes = {
-    light: {lit: '#ff5415', ember: '#25272a', emberAlpha: [.1, .17], bloom: [255, 104, 54], halo: [.5, .34]},
-    dark: {lit: '#eeffff', ember: '#e8f5fa', emberAlpha: [.035, .075], bloom: [206, 236, 244], halo: [.41, .33]}
-  }
-  const getPalette = () => palettes[root.dataset.mode === 'dark' ? 'dark' : 'light']
-  let palette = getPalette()
-  let cols = 1, rows = 1, scale = 1, pitch = 12, cells = []
-  let lamp, ember, grid, base, bloom, glow, pixels, levels, halo
-  const haze = document.createElement("canvas")
-  function paintBase() {
-    if (!base) return
-    base.clearRect(0, 0, grid.width, grid.height)
-    base.fillStyle = palette.ember
-    for (const {left, top, noise} of cells) {
-      base.setTransform(1, 0, 0, 1, left, top)
-      base.globalAlpha = palette.emberAlpha[0] + noise * (palette.emberAlpha[1] - palette.emberAlpha[0])
-      base.fill(ember)
-    }
-    base.setTransform(1, 0, 0, 1, 0, 0)
-    base.globalAlpha = 1
+  const ramp = '.,:;~-+=ox*%#@'
+  const atlas = document.createElement('canvas')
+  let cols, rows, scaleX, scaleY, w, h, levels, cells = []
+  function paintAtlas() {
+    atlas.width = w * ramp.length
+    atlas.height = h
+    const ink = atlas.getContext('2d')
+    ink.fillStyle = root.dataset.mode === 'dark' ? '#d2f7ff' : '#e94b14'
+    ink.font = 'bold ' + floor(min(w * 1.58, h * .96)) + 'px Consolas, monospace'
+    ink.textAlign = 'center'
+    ink.textBaseline = 'middle'
+    for (let i = 0; i < ramp.length; i++) ink.fillText(ramp[i], (i + .5) * w, h * .52)
   }
 
   const stars = [[-32,-10,3],[-17,-16,2],[30,7,3],[18,15,2],[11,-19,1],[-34,17,1]]
@@ -116,20 +107,11 @@
   let running = !reduced.matches
   const cursor = {x: 0, y: 0, time: -10}
   const impulse = {x: 0, y: 0, time: -10}
-  function paintBloom() {
-    if (!pixels) return
-    for (let i = 0; i < cells.length; i++) pixels.data.set([...palette.bloom, 0], i * 4)
-  }
   function draw(dt = 0) {
-    // Each stationary lamp follows its target with a frame-rate independent response.
+    // Each character follows its target with a frame-rate independent response.
     const response = dt ? 1 - exp(-dt / .085) : 1
     if (!cells.length) return
-    ctx.globalCompositeOperation = 'source-over'
-    ctx.globalAlpha = 1
-    ctx.filter = 'none'
     ctx.clearRect(0, 0, canvas.width, canvas.height)
-    ctx.drawImage(grid, 0, 0)
-    ctx.fillStyle = palette.lit
     const render = scenes[scene][1], previous = outgoing >= 0 ? scenes[outgoing][1] : null
     const mix = outgoing >= 0 ? clamp(fade / SCENE_FADE) : 1, eased = mix ** 3 * (10 + mix * (6 * mix - 15))
     const age = elapsed - cursor.time, burstAge = elapsed - impulse.time
@@ -145,85 +127,46 @@
         value += max(0, 1-abs(distance-19*burstAge)*.48) * (.94-.55*burstAge)
       }
       const level = levels[i] += (clamp(value) - levels[i]) * response
-      if (level > .004) {
-        ctx.setTransform(1, 0, 0, 1, left, top)
-        ctx.globalAlpha = level
-        ctx.fill(lamp)
+      if (level < .015) return
+      const density = level * (ramp.length - 1)
+      const index = floor(density)
+      const mix = density - index
+      const alpha = Math.sqrt(level)
+      ctx.globalAlpha = alpha * (1 - mix)
+      ctx.drawImage(atlas, index * w, 0, w, h, left, top, w, h)
+      if (mix > 0) {
+        ctx.globalAlpha = alpha * mix
+        ctx.drawImage(atlas, (index + 1) * w, 0, w, h, left, top, w, h)
       }
-      pixels.data[i * 4 + 3] = round(level * 255)
     })
-    glow.putImageData(pixels, 0, 0)
-    ctx.resetTransform()
-    ctx.globalCompositeOperation = 'lighter'
-    ctx.globalAlpha = palette.halo[0]
-    ctx.drawImage(bloom, 0, 0, canvas.width, canvas.height)
-    ctx.globalAlpha = palette.halo[1]
-    // Blur the intensity texture before enlarging it to screen size.
-    halo.clearRect(0, 0, cols, rows)
-    halo.drawImage(bloom, 0, 0)
-    ctx.drawImage(haze, 0, 0, canvas.width, canvas.height)
-    ctx.globalCompositeOperation = 'source-over'
     ctx.globalAlpha = 1
   }
-  // Build enough lamps to cover the live hero at every aspect ratio. Art coordinates stay
-  // centred and constant-sized while extra space becomes more star field around them.
   function rebuild() {
     const rect = stage.getBoundingClientRect()
     if (rect.width < 1 || rect.height < 1) return
     const scenePitch = min(16, rect.width / 72, rect.height / 48)
-    pitch = max(3, scenePitch * .6)
-    scale = pitch / scenePitch
-    cols = max(1, ceil(rect.width / pitch))
-    rows = max(1, ceil(rect.height / pitch))
-    const width = round(cols * pitch), height = round(rows * pitch)
-    const dx = width / cols, dy = height / rows, unit = min(dx, dy)
-    canvas.width = width
-    canvas.height = height
-    canvas.style.width = width + 'px'
-    canvas.style.height = height + 'px'
-    grid = document.createElement('canvas')
-    grid.width = width
-    grid.height = height
-    base = grid.getContext('2d')
-    lamp = new Path2D()
-    lamp.roundRect(dx * .18, dy * .18, dx * .64, dy * .64, unit * .175)
-    ember = new Path2D()
-    ember.roundRect(dx * .4, dy * .4, dx * .2, dy * .2, unit * .08)
+    const dpr = min(2, devicePixelRatio || 1)
+    w = round(max(5, scenePitch * .62) * dpr)
+    h = round(w * 1.38)
+    scaleX = w / dpr / scenePitch
+    scaleY = h / dpr / scenePitch
+    cols = ceil(rect.width * dpr / w)
+    rows = ceil(rect.height * dpr / h)
+    canvas.width = cols * w
+    canvas.height = rows * h
+    canvas.style.width = canvas.width / dpr + 'px'
+    canvas.style.height = canvas.height / dpr + 'px'
     cells = Array.from({length: cols * rows}, (_, i) => {
       const col = i % cols, row = floor(i / cols)
-      return {x: (col - (cols - 1) / 2) * scale, y: (row - (rows - 1) / 2) * scale, noise: hash(i), left: col * dx, top: row * dy}
+      return {x: (col - (cols - 1) / 2) * scaleX, y: (row - (rows - 1) / 2) * scaleY, noise: hash(i), left: col * w, top: row * h}
     })
-    bloom = document.createElement('canvas')
     levels = new Float32Array(cells.length)
-    haze.width = cols
-    haze.height = rows
-    halo = haze.getContext('2d')
-    halo.filter = 'blur(' + 15 / pitch + 'px)'
-    bloom.width = cols
-    bloom.height = rows
-    glow = bloom.getContext('2d')
-    pixels = glow.createImageData(cols, rows)
     cursor.time = -10
     impulse.time = -10
-    paintBase()
-    paintBloom()
+    paintAtlas()
     draw()
   }
-  // Keep native scroll and let the light field ease back to horizontal.
-  let lastY = scrollY, tiltTime = 0, tilt = 0
-  function updateTilt(now) {
-    const y = scrollY, dt = min(80, max(1, now - tiltTime))
-    const speed = (y - lastY) / dt
-    lastY = y
-    tiltTime = now
-    if (!speed && !tilt) return
-    const target = -3 * Math.tanh(speed / 1.6)
-    tilt += (target - tilt) * (1 - exp(-dt / (speed ? 75 : 170)))
-    if (!speed && abs(tilt) < .01) tilt = 0
-    stage.style.transform = tilt ? 'perspective(1500px) rotateX(' + tilt.toFixed(3) + 'deg)' : ''
-  }
   function tick(now) {
-    updateTilt(now)
     if (now - last >= 15) {
       const dt = min(.1, (now-last)/1000)
       elapsed += dt
@@ -233,7 +176,7 @@
         scene = (scene + 1) % scenes.length
         fade = 0
         nextSwitch = elapsed + SCENE_HOLD
-        canvas.setAttribute('aria-label', `点阵动画：${scenes[scene][0]}`)
+        canvas.setAttribute('aria-label', `ASCII 字符动画：${scenes[scene][0]}`)
       }
       if (outgoing >= 0 && (fade += dt) >= SCENE_FADE) { outgoing = -1; fade = 1 }
       draw(dt)
@@ -242,24 +185,21 @@
   }
   function sync() {
     cancelAnimationFrame(frame)
-    lastY = scrollY
-    tiltTime = last = performance.now()
-    tilt = 0
-    stage.style.transform = ""
+    last = performance.now()
     if (visible && running && !document.hidden) frame = requestAnimationFrame(tick)
   }
   canvas.addEventListener('pointermove', event => {
     if (!running || event.pointerType === 'touch') return
-    cursor.x = (event.offsetX / canvas.clientWidth - .5) * cols * scale
-    cursor.y = (event.offsetY / canvas.clientHeight - .5) * rows * scale
+    cursor.x = (event.offsetX / canvas.clientWidth - .5) * cols * scaleX
+    cursor.y = (event.offsetY / canvas.clientHeight - .5) * rows * scaleY
     cursor.time = elapsed
   })
   // A press launches a brighter ring through the lamps, on touch screens too.
   canvas.addEventListener('pointerdown', event => {
     if (!running) return
     const rect = canvas.getBoundingClientRect()
-    impulse.x = ((event.clientX - rect.left) / rect.width - .5) * cols * scale
-    impulse.y = ((event.clientY - rect.top) / rect.height - .5) * rows * scale
+    impulse.x = ((event.clientX - rect.left) / rect.width - .5) * cols * scaleX
+    impulse.y = ((event.clientY - rect.top) / rect.height - .5) * rows * scaleY
     impulse.time = elapsed
     cursor.x = impulse.x
     cursor.y = impulse.y
@@ -273,11 +213,7 @@
   document.addEventListener('visibilitychange', sync)
   new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync() }).observe(canvas)
   new MutationObserver(() => {
-    const next = getPalette()
-    if (next === palette) return
-    palette = next
-    paintBase()
-    paintBloom()
+    paintAtlas()
     draw()
   }).observe(root, {attributes: true, attributeFilter: ['data-mode']})
   let resizeFrame

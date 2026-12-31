@@ -57,7 +57,7 @@ a:hover, button:hover {color: var(--accent)}
 .goo-host > :not(.goo-layer) {position: relative; z-index: 1}
 #menu.goo-host a:is(:hover, :focus-visible, :active), .mast.goo-host .brand:is(:hover, :focus-visible, :active) {color: var(--ink)}
 #menu.goo-host > .goo-layer {inset: 0 -18px}
-.mast.goo-host > .goo-layer {inset: 0 -14px}
+.mast.goo-host > .goo-layer {inset: 0 -14px; overflow: clip}
 .goo-layer {position: absolute; inset: 0; z-index: 0; pointer-events: none; filter: url(#gooey-filter)}
 .goo-blob {position: absolute; top: 0; left: 0; display: block; border-radius: 999px; opacity: 0; background: linear-gradient(135deg, #ffad7e, var(--accent) 52%, #ef440c); box-shadow: 0 0 10px #fa571d66; transition-property: transform, width, height, opacity; transition-duration: .34s, .34s, .34s, .18s; transition-timing-function: cubic-bezier(.22,.8,.24,1); will-change: transform, width, height}
 .goo-layer.is-active .goo-blob {opacity: var(--goo-opacity, .94)}
