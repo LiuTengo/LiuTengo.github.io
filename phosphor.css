@@ -387,4 +387,30 @@ footer.wrap {justify-content:flex-end}
 @media(max-width:400px){.tools{gap:0}.tools > *,.tools .github{width:29px}.brand{font-size:17px}.tools .icon{width:18px;height:18px}.github::before{display:none}.tools .github{justify-items:center}}
 @media(max-width:345px){.brand{font-size:0;gap:0}}
 
-.mast.goo-host .tools button:hover,.mast.goo-host .tools #time-lock:hover {color:var(--ink)}
+/* Invert the icon and liquid fill together, including keyboard focus. */
+.mast {--accent:#475739;--pool:#34442f;--on-pool:#faf9e8}
+[data-mode=dark] .mast {--accent:#d8dccf;--pool:#e4e6db;--on-pool:#181b16}
+.mast .goo-blob {background:var(--pool);box-shadow:none}
+.mast .tools .github {justify-items:center;width:36px}
+.mast .github::before {display:none}
+.mast .contact[hidden] {display:none}
+.mast .tools :is(button,a.github,summary) {border-radius:50%}
+.mast #menu a.ink-inverse,.mast .tools .ink-inverse,.mast .tools #time-lock.ink-inverse,
+.mast.goo-host .brand.ink-inverse {color:var(--on-pool)}
+.mast .tools .ink-inverse,.mast .tools #time-lock.ink-inverse {background:var(--pool);transition:color .1s,background-color .1s}
+body.home-first .mast .brand.ink-inverse img,.mast .brand.ink-inverse img {filter:invert(1)}
+[data-mode=dark] body.home-first .mast .brand.ink-inverse img,[data-mode=dark] .mast .brand.ink-inverse img {filter:none}
+@media(max-width:880px){.mast .tools .github {width:30px}}
+@media(max-width:400px){.mast .tools .github {width:29px}}
+@media(min-width:1100px){
+  .mast > .contact-panel {position:absolute;left:calc(100% + 25vw - 300px);top:50%;transform:translate(-50%,-50%);width:max-content;padding:0;background:none;box-shadow:none}
+  .mast > .contact-panel span {margin:0 0 4px;font:11px/1.3 var(--mono);letter-spacing:.04em;color:var(--secondary)}
+  .mast > .contact-panel nav {display:flex;align-items:center;gap:22px}
+  .mast > .contact-panel a {font-size:14px;font-weight:500;color:var(--ink);padding:2px 0}
+  .mast > .contact-panel a:hover {text-decoration:underline;text-underline-offset:4px}
+}
+@media(min-width:1100px) and (max-width:1839px){
+  .mast > .contact-panel {position:relative;left:auto;top:auto;transform:none}
+  .mast > .contact-panel nav {gap:15px}
+  .mast #menu {gap:clamp(24px,2.5vw,40px)}
+}

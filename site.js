@@ -275,6 +275,16 @@
     if(e.detail===0 || press?.valid) openSearch()
   }
   const contact=$('.contact')
+  const panel=contact.querySelector('.contact-panel')
+  const wideHeader=matchMedia('(min-width: 1100px)')
+  function placeContacts(){
+    contact.open=false
+    contact.hidden=wideHeader.matches
+    if(wideHeader.matches) $('.mast').append(panel)
+    else contact.append(panel)
+  }
+  placeContacts()
+  wideHeader.addEventListener('change',placeContacts)
   document.addEventListener('click',e=>{if(!contact.contains(e.target)) contact.open=false})
   contact.addEventListener('toggle',()=>{if(contact.open) setMenu(false)})
   document.addEventListener('keydown',e=>{
@@ -414,14 +424,15 @@
       let activeTarget, leaveTimer
       function targetOf(node) {
         if (!(node instanceof Element)) return null
-        const target = node.closest('button, a[href]')
+        if(node.closest('.contact-panel')) return null
+        const target = node.closest('button, a[href], .contact summary')
         return target && target.closest('.goo-host') === host ? target : null
       }
       function place(target, immediate) {
         const box = layer.getBoundingClientRect(), rect = target.getBoundingClientRect(), pad = 2.5
         for (const blob of blobs) {
           if (immediate) blob.style.transition = 'none'
-          const inset = header ? 12 : pad
+          const inset = target.closest(".tools") ? 3 : header ? 12 : pad
           blob.style.width = rect.width + inset * 2 + 'px'
           blob.style.height = rect.height + pad * 2 + 'px'
           blob.style.transform = `translate3d(${rect.left - box.left - inset}px,${rect.top - box.top - pad}px,0)`
@@ -443,11 +454,14 @@
         if (!target || target.matches(':disabled')) { hide(); return }
         if (activeTarget === target && layer.classList.contains('is-active')) return
         const first = !activeTarget
+        activeTarget?.classList.remove("ink-inverse")
+        if(header) target.classList.add("ink-inverse")
         activeTarget = target
         place(target, first)
       }
       function hide() {
         clearTimeout(leaveTimer)
+        activeTarget?.classList.remove("ink-inverse")
         activeTarget = undefined
         layer.classList.remove('is-active')
       }
