@@ -106,6 +106,7 @@
   let paused = reduced.matches
   const pause = document.querySelector('#pause')
   const cursor = {x: 0, y: 0, time: -10}
+  const impulse = {x: 0, y: 0, time: -10}
   // One pixel per lamp for the diffuse halo, so bloom doesn't need a blur per LED.
   const bloom = document.createElement('canvas')
   bloom.width = cols
@@ -117,12 +118,16 @@
     ctx.drawImage(grid, 0, 0)
     ctx.fillStyle = '#eeffff'
     const render = scenes[scene][1]
-    const age = elapsed - cursor.time
+    const age = elapsed - cursor.time, burstAge = elapsed - impulse.time
     cells.forEach(({x, y, left, top, noise}, i) => {
       let value = render(x, y, elapsed, noise)
       if (age < 1.2) {
         const distance = hypot(x-cursor.x,y-cursor.y)
         value += max(0, 1-abs(distance-9*age)*.4) * (.65-.54*age)
+      }
+      if (burstAge >= 0 && burstAge < 1.6) {
+        const distance = hypot(x-impulse.x,y-impulse.y)
+        value += max(0, 1-abs(distance-19*burstAge)*.48) * (.94-.55*burstAge)
       }
       const level = clamp(value)
       if (level > .025) {
@@ -164,6 +169,7 @@
     document.querySelector('.counter b').textContent = String(scene + 1).padStart(2,'0')
     canvas.setAttribute('aria-label', `点阵动画：${scenes[scene][0]}`)
     cursor.time = -10
+    impulse.time = -10
     elapsed = 0
     draw()
   })
@@ -171,6 +177,17 @@
     if (paused || event.pointerType === 'touch') return
     cursor.x = (event.offsetX / canvas.clientWidth - .5)*cols
     cursor.y = (event.offsetY / canvas.clientHeight - .5)*rows
+    cursor.time = elapsed
+  })
+  // A press launches a brighter ring through the LEDs, on touch screens too.
+  canvas.addEventListener('pointerdown', event => {
+    if (paused) return
+    const rect = canvas.getBoundingClientRect()
+    impulse.x = ((event.clientX - rect.left) / rect.width - .5)*cols
+    impulse.y = ((event.clientY - rect.top) / rect.height - .5)*rows
+    impulse.time = elapsed
+    cursor.x = impulse.x
+    cursor.y = impulse.y
     cursor.time = elapsed
   })
   pause.onclick = () => { paused = !paused; sync() }

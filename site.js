@@ -139,6 +139,7 @@
       }
       if (pager) pager.hidden = active
       syncAddress()
+      setTimeout(queueReadingState) // The motion controller initializes below this filter block.
     }
     resetFilter.onclick = () => { selected.clear(); commitFilter() }
     filter.hidden = false
@@ -209,6 +210,111 @@
     outline.open = !narrow.matches
     narrow.onchange = () => { outline.open = !narrow.matches }
   }
+  // Signal instrument: a light-weight rAF loop drives reading progress and outline state.
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+  const progressBar = $('.scroll-progress i'), toTop = $('#to-top')
+  const tocLinks = outline ? Array.from(outline.querySelectorAll('a[href^="#"]')) : []
+  const tocTargets = tocLinks.map(link => {
+    let heading
+    try { heading = document.getElementById(decodeURIComponent(link.hash.slice(1))) } catch {}
+    return heading ? {link, heading} : null
+  }).filter(Boolean)
+  let activeHeading, scrollQueued = false
+  function updateReadingState() {
+    const y = scrollY, viewport = innerHeight
+    const max = Math.max(0, document.documentElement.scrollHeight - viewport)
+    const fraction = max ? Math.min(1, Math.max(0, y / max)) : 0
+    root.style.setProperty('--scroll-progress', fraction.toFixed(4))
+    if (toTop) {
+      const visible = y > Math.max(520, viewport * .62)
+      if (toTop.classList.contains('is-visible') !== visible) {
+        toTop.classList.toggle('is-visible', visible)
+        toTop.tabIndex = visible ? 0 : -1
+        toTop.setAttribute('aria-hidden', String(!visible))
+      }
+      toTop.style.setProperty('--scroll-angle', Math.round(fraction * 360) + 'deg')
+    }
+    if (tocTargets.length) {
+      const readingLine = viewport * .26
+      let current
+      for (const item of tocTargets) {
+        if (item.heading.getBoundingClientRect().top <= readingLine) current = item
+        else break
+      }
+      if (current?.heading.id !== activeHeading) {
+        activeHeading = current?.heading.id
+        for (const item of tocTargets) {
+          if (item === current) item.link.setAttribute('aria-current', 'location')
+          else item.link.removeAttribute('aria-current')
+        }
+      }
+    }
+  }
+  function queueReadingState() {
+    if (scrollQueued) return
+    scrollQueued = true
+    requestAnimationFrame(() => { scrollQueued = false; updateReadingState() })
+  }
+  addEventListener('scroll', queueReadingState, {passive: true})
+  addEventListener('resize', queueReadingState)
+  addEventListener('load', queueReadingState, {once: true})
+  if (toTop) toTop.onclick = () => window.scrollTo({top: 0, behavior: reducedMotion.matches ? 'auto' : 'smooth'})
+  updateReadingState()
+
+  // Reveal below-the-fold content as it enters, keeping above-the-fold content immediate.
+  if (!reducedMotion.matches && 'IntersectionObserver' in window) {
+    const revealGroups = new Map(), pending = []
+    const candidates = document.querySelectorAll('.journal .section-bar, .entries:not(.filtered) .entry, .page-head, .directory a, .prose > h2, .prose > h3, .prose > figure, .prose > pre, .prose > blockquote, .prose > table, .prose > .highlight')
+    const entryLine = innerHeight * .9
+    for (const el of candidates) {
+      const rect = el.getBoundingClientRect()
+      if (rect.top < entryLine || rect.bottom <= 0) continue
+      const parent = el.parentElement
+      const index = revealGroups.get(parent) || 0
+      revealGroups.set(parent, index + 1)
+      const stagger = el.matches('.entry, .directory a') ? Math.min(index, 4) * 55 : 0
+      el.style.setProperty('--reveal-delay', stagger + 'ms')
+      el.classList.add('reveal-wait')
+      pending.push(el)
+    }
+    if (pending.length) {
+      const revealObserver = new IntersectionObserver(entries => {
+        for (const item of entries) {
+          if (!item.isIntersecting) continue
+          item.target.classList.add('reveal-in')
+          revealObserver.unobserve(item.target)
+        }
+      }, {rootMargin: '0px 0px -6% 0px', threshold: .01})
+      pending.forEach(el => revealObserver.observe(el))
+      reducedMotion.addEventListener('change', () => {
+        if (reducedMotion.matches) pending.forEach(el => el.classList.add('reveal-in'))
+      }, {once: true})
+    }
+  }
+
+  // A short signal ping follows primary mouse presses; the LED panel has its own stronger wave.
+  document.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || event.pointerType !== 'mouse' || reducedMotion.matches) return
+    if (event.target.closest?.('.display canvas')) return
+    const ping = document.createElement('i')
+    ping.className = 'signal-ping'
+    ping.setAttribute('aria-hidden', 'true')
+    ping.style.setProperty('--ping-x', event.clientX + 'px')
+    ping.style.setProperty('--ping-y', event.clientY + 'px')
+    document.body.append(ping)
+    setTimeout(() => ping.remove(), 700)
+  }, {passive: true})
+
+  // The brushed faceplate catches a soft light that follows the pointer.
+  const faceplate = $('.panel')
+  if (faceplate && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    faceplate.addEventListener('pointermove', event => {
+      const rect = faceplate.getBoundingClientRect()
+      faceplate.style.setProperty('--sheen-x', (Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)) * 100).toFixed(1) + '%')
+      faceplate.style.setProperty('--sheen-y', (Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height)) * 100).toFixed(1) + '%')
+    }, {passive: true})
+  }
+
   document.querySelectorAll('.highlight').forEach(block => {
     const code = block.querySelector('.code pre')
     if (!code || !navigator.clipboard) return
