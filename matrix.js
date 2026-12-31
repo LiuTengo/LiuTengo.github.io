@@ -36,15 +36,30 @@
     g.setTransform(2/scaleX,0,0,2/scaleY,cols,rows)
     g.fillStyle = '#000'
     g.fillRect(-W,-H,W*2,H*2)
+    // A travelling impulse with a soft recoil, sampled in scene coordinates.
+    const span = hypot(W,H)
+    while (gusts.length && t-gusts[0].time > 3) gusts.shift()
+    function gust(x,y) {
+      let force = 0
+      for (const wave of gusts) {
+        const dx = x-wave.x, distance = hypot(dx,y-wave.y)
+        const age = t-wave.time-1.25*distance/span
+        if (age < 0 || age > 1.7) continue
+        const direction = Math.tanh((dx+2)/2.5)
+        force += direction*sin(5.6*age)*exp(-2.35*age-1.6*distance/span)
+      }
+      return Math.tanh(force*1.8)
+    }
     const wind = x => sin(.95*t+x*.12)+.42*sin(1.7*t+x*.25)
     const grey = n => 'rgb('+round(n)+' 0 0)'
     // Moon and thin banks of drifting mist
-    const moonX = min(23,W*.29), moonY = -H*.21
-    oval(moonX,moonY,6,6)
+    const sunX = W*.36, sunY = -H*.295
+    oval(sunX,sunY,6,6)
     fill('#ccc')
     for(let i=0;i<8;i++){
       const x = ((t*.75+i*31)%(W+36))-W/2-18
-      oval(x,moonY+2+sin(i*8)*4,8+5*hash(i),.36)
+      const y = sunY+4+sin(i*8)*4, push = gust(x,y)
+      oval(x+push*6,y-abs(push)*1.3,8+5*hash(i)+abs(push)*2,.44)
       fill('#444')
     }
     function ridge(x,k) {
@@ -71,10 +86,10 @@
       fill(grey(65+95*hash(i+81)))
     }
     const ground = x => H*.32 + 3*sin(x*.1)+.5*cos(x*.52)
-    const base = -min(18,W*.14), rootY = ground(base)+1
+    const size = min(1.22,H/51,W/76)
+    const base = max(-W*.245, -W/2+26*size), rootY = ground(base)+1
     g.save()
     g.translate(base,rootY)
-    const size = min(1.22,H/51,W/70)
     g.scale(size,size)
     g.lineCap = 'round'
     // Curved trunk with staggered, wind-sculpted boughs.
@@ -87,16 +102,17 @@
     fill('#eee')
     const boughs = [[2,-12,-14,-15,8],[3,-15,16,-12,8],[6,-20,21,-19,8],[5,-19,-7,-22,9],[5,-24,14,-25,7],[6,-26,1,-27,6],[7,-28,9,-31,7]]
     boughs.forEach(([x,y,a,b,r],j)=>{
-      const sway = wind(a+j)*.65
+      const push = gust(base+a*size,rootY+b*size)
+      const sway = wind(a+j)*.65 + push*3.4
       a += sway
-      b += sway*.37
+      b += sway*.23 - abs(push)*1.3
       g.beginPath()
       g.moveTo(x,y)
       g.quadraticCurveTo((a+x)/2,y+1,a,b)
       line('#ccc',1.1)
       for(let n=0;n<42;n++){
         const id = j*53+n, u = hash(id)*2-1
-        const px = a+r*u, py = b+2*u*u-3*hash(id+434)+.3*wind(px)
+        const px = a+r*u+push*sin(n+t*7)*.85, py = b+2*u*u-3*hash(id+434)+.3*wind(px)
         if(n%6===0){
           g.beginPath(); g.moveTo(a,b+1); g.lineTo(px,py); line('#999',.55)
         }
@@ -105,18 +121,26 @@
       }
     })
     g.restore()
-    for(let x=-W/2;x<W/2;x+=.37){
-      const y = ground(x), h = hash(round(x*50)+900)*4
-      g.beginPath()
-      g.moveTo(x,H/2)
-      g.lineTo(x,y)
-      g.lineTo(x+(.28+.22*wind(x))*h,y-h)
-      line(grey(55+145*hash(round(x*20))),.55)
+    // Two staggered rows of blades. Roots stay anchored as the tips bend.
+    for(let layer=0;layer<2;layer++){
+      for(let i=0;i<W*3;i++){
+        const seed = i+layer*1703, x = i/3-W/2+hash(seed)*.3
+        const y = ground(x)+layer*2+hash(seed+44)
+        const lush = exp(-((x-base)**2)/240)
+        const h = (1.3+hash(seed+8)*3.55)*(1+.32*lush)
+        const bend = (.13+.17*wind(x)+.42*(hash(seed+90)-.5)+.91*gust(x,y-h*.6))*h
+        g.beginPath()
+        g.moveTo(x,H/2)
+        g.lineTo(x,y)
+        g.quadraticCurveTo(x+.12*bend,y-h*.62,x+bend,y-h/(1+.45*abs(bend)/h))
+        line(grey(56+layer*19+148*hash(seed+96)),.38+layer*.09)
+      }
     }
     for(let i=0;i<22;i++){
       const x = ((t*2.2+hash(i+54)*W)%W)-W/2
       const y = ((t*.85+hash(i+68)*H)%H)-H/2+sin(i+t)*.7
-      oval(x,y,.68,.36); fill('#bbb')
+      const push = gust(x,y)
+      oval(x+push*5,y-abs(push)*2,.68,.36); fill('#bbb')
     }
     return g.getImageData(0,0,fieldCanvas.width,fieldCanvas.height).data
   }
@@ -124,14 +148,14 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   let running = !reduced.matches
   const cursor = {x: 0, y: 0, time: -10}
-  const impulse = {x: 0, y: 0, time: -10}
+  const gusts = []
   function draw(dt = 0) {
     // Each character follows its target with a frame-rate independent response.
     const response = dt ? 1 - exp(-dt / .085) : 1
     if (!cells.length) return
     ctx.clearRect(0, 0, canvas.width, canvas.height)
     const field = landscape(elapsed)
-    const age = elapsed - cursor.time, burstAge = elapsed - impulse.time
+    const age = elapsed - cursor.time
     cells.forEach(({x, y, left, top, noise}, i) => {
       const p = 4*(floor(i/cols)*2*fieldCanvas.width + (i%cols)*2)
       const q = p + 4*fieldCanvas.width
@@ -140,10 +164,6 @@
       if (age < 1.2) {
         const distance = hypot(x-cursor.x,y-cursor.y)
         value += max(0, 1-abs(distance-9*age)*.4) * (.65-.54*age)
-      }
-      if (burstAge >= 0 && burstAge < 1.6) {
-        const distance = hypot(x-impulse.x,y-impulse.y)
-        value += max(0, 1-abs(distance-19*burstAge)*.48) * (.94-.55*burstAge)
       }
       const level = levels[i] += (clamp(value) - levels[i]) * response
       if (level < .015) return
@@ -183,7 +203,7 @@
     })
     levels = new Float32Array(cells.length)
     cursor.time = -10
-    impulse.time = -10
+    gusts.length = 0
     paintAtlas()
     draw()
   }
@@ -207,20 +227,20 @@
     cursor.y = (event.offsetY / canvas.clientHeight - .5) * rows * scaleY
     cursor.time = elapsed
   })
-  // A press launches a brighter ring through the landscape, on touch screens too.
   canvas.addEventListener('pointerdown', event => {
-    if (!running) return
+    if (!running || event.button !== 0) return
     const rect = canvas.getBoundingClientRect()
-    impulse.x = ((event.clientX - rect.left) / rect.width - .5) * cols * scaleX
-    impulse.y = ((event.clientY - rect.top) / rect.height - .5) * rows * scaleY
-    impulse.time = elapsed
-    cursor.x = impulse.x
-    cursor.y = impulse.y
-    cursor.time = elapsed
+    if (gusts.length >= 5) gusts.shift()
+    gusts.push({
+      x: ((event.clientX-rect.left)/rect.width-.5)*cols*scaleX,
+      y: ((event.clientY-rect.top)/rect.height-.5)*rows*scaleY,
+      time: elapsed
+    })
+    cursor.time = -10
   })
   reduced.onchange = () => {
     running = !reduced.matches
-    if (!running) draw()
+    if (!running) { gusts.length = 0; cursor.time = -10; draw() }
     sync()
   }
   document.addEventListener('visibilitychange', sync)
