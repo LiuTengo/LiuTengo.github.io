@@ -21,6 +21,10 @@
     paintAtlas()
   }
   function paintAtlas() {
+    if(strokes.dataset.tint !== String(round(night*10))){
+      strokes.dataset.tint=String(round(night*10))
+      tintStrokes()
+    }
     atlas.width = w * ramp.length
     atlas.height = h*day.length
     const ink = atlas.getContext('2d')
@@ -50,6 +54,106 @@
     g.beginPath()
     g.ellipse(x,y,a,b,0,0,2*Math.PI)
   }
+  function gust(x,y,depth,t=elapsed) {
+    let force = 0
+    const radius = 14-5*depth
+    for (const wave of gusts) {
+      const dx = x-wave.x, d = hypot(dx,y-wave.y)/radius
+      if (d >= 1) continue
+      const age = (t-wave.time-.12*depth-.22*d)/(1+.55*depth)
+      if (age < 0 || age > 1.45) continue
+      const envelope = (1-d*d)**2
+      force += Math.tanh((dx+1.5)/1.6)*sin(7*age)*exp(-3*age)*envelope
+    }
+    return Math.tanh(force*2)*(1-.72*depth)
+  }
+  // Cache transparent, upright ASCII strokes. Rotate each along the local tangent.
+  const strokes = document.createElement('canvas')
+  const glyphs = "|il!:'"
+  const tile = 54, angles = 33, tones = 12
+  let blades = []
+  function tintStrokes(){
+    // Cache curved six-character strands, with brighter tips and darker roots.
+    strokes.width = tile*angles
+    strokes.height = tile*tones
+    const pen=strokes.getContext('2d')
+    pen.font='bold 9px Consolas, monospace'
+    pen.textAlign='center'
+    pen.textBaseline='middle'
+    const colors = [[23,38,23],[48,68,30],[103,126,48],[174,192,77],[236,236,153]]
+    for(let i=0;i<tones;i++) for(let a=0;a<angles;a++){
+      const bend=(a-13)*.08
+      let x=(a+.5)*tile, y=(i+1)*tile-2
+      for(let j=0;j<6;j++){
+        const u=(j+.5)/6, angle=bend*(.15+.88*u)
+        const dx=sin(angle),dy=cos(angle)
+        const light=clamp(i/(tones-1)+.38*(u-.5)+.12*(dx-.5*bend))
+        const k=min(3,floor(light*4))
+        const rgb=colors[k].map((v,c)=>round((v+(colors[k+1][c]-v)*(4*light-k))*(1-night)+(24+145*light)*night))
+        pen.fillStyle='rgb('+rgb.join(',')+')'
+        pen.setTransform(dy,dx,-dx,dy,x+dx*3,y-dy*3)
+        pen.fillText(glyphs[j],0,0)
+        x+=dx*6
+        y-=dy*6
+      }
+    }
+
+  }
+  function seedGrass(){
+    const W=cols*scaleX, H=rows*scaleY
+    const count=ceil(min(2800,canvas.clientWidth*1.7))
+    blades=Array.from({length:count},(_,i)=>{
+      const depth=hash(i+256), x=(hash(i+920)-.5)*(W+7)
+      const y=ground(x,H)+depth*H*.145+hash(i+32)*.8
+      const length=(1.65+hash(i+100)*3.6)*(1+depth*.37)
+      return {x,y,length,depth,lean:hash(i+33)-.5,style:i%4,flower:i%13===0 && depth<.43}
+    }).sort((a,b)=>a.y-b.y)
+  }
+  const ground=(x,H)=>H*.355+1.25*sin(x*.1)+.4*cos(x*.52)
+  function meadow(t){
+    const W=cols*scaleX,H=rows*scaleY, unit=w/scaleX
+    ctx.save()
+    ctx.scale(unit,unit)
+    ctx.translate(W/2,H/2)
+    const shade=ctx.createLinearGradient(0,H*.29,0,H*.48)
+    shade.addColorStop(0,'transparent')
+    shade.addColorStop(.55,'rgba(28,43,22,'+(.84-.28*night)+')')
+    shade.addColorStop(1,'rgba(23,33,20,.92)')
+    ctx.fillStyle=shade
+    ctx.fillRect(-W/2,H*.29,W,H*.23)
+    ctx.resetTransform()
+    const flowers=[]
+    for(const {x,y,length,depth,lean,style,flower} of blades){
+      // A moving front crosses the slope. The finer eddies break up its edge.
+      const phase=x*.265+y*.5-2.25*t+1.24*sin(.14*x-.62*t)+.55*sin(.63*y+.4*t)
+      const crest=(.5+.5*cos(phase))**3
+      const breeze=.16*sin(phase*.62)+.11*sin(2.3*t+x*.86+y*.38)
+      const push=gust(x,y-length*.56,.22*(1-depth),t)
+      const bend=.19+lean*.57+breeze+crest*.92+push*1.35
+      const sun=.45+.2*sin(.18*x+.49*y-.49*t+sin(.27*x))+.26*crest+.09*cos(phase*2)+.16*lean
+      const orientation = min(angles-1,max(0,round((bend+lean*.2)/.08)+13))
+      const light = clamp(sun-.16+.15*sin(bend)-.13*depth)
+      const span = length*unit*1.5
+      let px=(x+W/2)*unit, py=(y+H/2)*unit
+      ctx.drawImage(strokes,orientation*tile,round(light*(tones-1))*tile,tile,tile,
+        px-span/2,py-span*52/54,span,span)
+      if(flower && night<1){
+        for(let j=0;j<6;j++){
+          const angle=(orientation-13)*.08*(.15+.88*(j+.5)/6)
+          px+=sin(angle)*span/9
+          py-=cos(angle)*span/9
+        }
+        flowers.push({px,py,style})
+      }
+    }
+    ctx.globalAlpha=1-night
+    ctx.font='bold '+round(h*1.48)+'px monospace'
+    for(const {px,py,style} of flowers){
+      ctx.fillStyle=['#b05848','#d4ac3e','#88658b','#fff4d0'][style]
+      ctx.fillText('*',px,py)
+    }
+    ctx.restore()
+  }
   function landscape(t) {
     const W = cols*scaleX, H = rows*scaleY
     g.setTransform(2/scaleX,0,0,2/scaleY,cols,rows)
@@ -58,19 +162,7 @@
     // A travelling impulse with a soft recoil, sampled in scene coordinates.
     // Compact support: a wave cannot move samples outside its layer's radius.
     while (gusts.length && t-gusts[0].time > 2.6) gusts.shift()
-    function gust(x,y,depth) {
-      let force = 0
-      const radius = 14-5*depth
-      for (const wave of gusts) {
-        const dx = x-wave.x, d = hypot(dx,y-wave.y)/radius
-        if (d >= 1) continue
-        const age = (t-wave.time-.12*depth-.22*d)/(1+.55*depth)
-        if (age < 0 || age > 1.45) continue
-        const envelope = (1-d*d)**2
-        force += Math.tanh((dx+1.5)/1.6)*sin(7*age)*exp(-3*age)*envelope
-      }
-      return Math.tanh(force*2)*(1-.72*depth)
-    }
+
     const wind = x => sin(.95*t+x*.12)+.42*sin(1.7*t+x*.25)
     // Red encodes light, blue labels the material for the glyph palette.
     const grey = (n,id=2) => 'rgb('+round(n)+ ' '+((id===6||id===7)?255:0)+' '+id*28+')'
@@ -109,9 +201,8 @@
       g.lineTo(x+h*.16,y)
       fill(grey(41+54*hash(i+81)))
     }
-    const ground = x => H*.355 + 1.25*sin(x*.1)+.4*cos(x*.52)
     const size = min(1.22,H/51,W/76)
-    const base = -W/2+max(W*.065,6*size), rootY = ground(base)+1
+    const base = -W/2+max(W*.065,6*size), rootY = ground(base,H)+1
     g.save()
     g.translate(base,rootY)
     g.scale(size,size)
@@ -146,21 +237,6 @@
       }
     })
     g.restore()
-    // Two staggered rows of blades. Roots stay anchored as the tips bend.
-    for(let layer=0;layer<2;layer++){
-      for(let i=0;i<W*3;i++){
-        const seed = i+layer*1703, x = i/3-W/2+hash(seed)*.3
-        const y = ground(x)+layer*2+hash(seed+44)
-        const lush = exp(-((x-base)**2)/240)
-        const h = (1.3+hash(seed+8)*3.55)*(1+.32*lush)
-        const bend = (.13+.17*wind(x)+.42*(hash(seed+90)-.5)+.91*gust(x,y-h*.6,layer ? 0 : .22))*h
-        g.beginPath()
-        g.moveTo(x,H/2)
-        g.lineTo(x,y)
-        g.quadraticCurveTo(x+.12*bend,y-h*.62,x+bend,y-h/(1+.45*abs(bend)/h))
-        line(grey(56+layer*19+148*hash(seed+96),sin(x*.71+layer)+hash(seed)>.62?7:6),.38+layer*.09)
-      }
-    }
     for(let i=0;i<22;i++){
       const x = ((t*2.2+hash(i+54)*W)%W)-W/2
       const y = ((t*.85+hash(i+68)*H)%H)-H/2+sin(i+t)*.7
@@ -182,13 +258,6 @@
     ctx.textAlign='center'
     ctx.textBaseline='middle'
     ctx.font='bold 1.15px monospace'
-    for(let i=0;i<W*.63;i++){
-      const x=(hash(i+433)-.5)*W
-      const y=H*.355+1.25*sin(x*.1)+.4*cos(x*.52)-hash(i+98)*4
-      ctx.globalAlpha=(1-night)*.96
-      ctx.fillStyle=['#b05848','#b78827','#88658b','#fff4d0'][i%4]
-      ctx.fillText(i%3?'*':'+',x+.38*sin(t+x*.12),y)
-    }
     if(night>.01){
       ctx.fillStyle='#ffffff'
       for(let i=0;i<W*1.12;i++){
@@ -233,13 +302,7 @@
       }
       const level = levels[i] += (clamp(value) - levels[i]) * response
       if (level < .015) return
-      let material = min(8,round((field[p+2]+field[p+6]+field[q+2]+field[q+6])/112))
-      // Slanting bands of sunlight ripple through the meadow.
-      if(field[p+1]+field[q+1]+field[p+5]+field[q+5]>110){
-        const u = x*.29+y*.48+1.5*sin(x*.16+elapsed*.22)+.7*sin(y*.63+x*.12)
-        const light = .42*sin(u)+.22*cos(u*2.2+y*.41)+.16*sin(x*1.1+y*1.67+elapsed*.46)+noise*.36
-        material = light>.84 ? 10 : light>.55 ? 9 : light>.23 ? 7 : light>-.17 ? 11 : 6
-      }
+      const material = min(8,round((field[p+2]+field[p+6]+field[q+2]+field[q+6])/112))
       const srcY = h*material
       const density = level * (ramp.length - 1)
       const index = floor(density)
@@ -253,6 +316,7 @@
       }
     })
     ctx.globalAlpha = 1
+    meadow(elapsed)
     accents(elapsed)
   }
   function rebuild() {
@@ -276,6 +340,7 @@
       const col = i % cols, row = floor(i / cols)
       return {x: (col - (cols - 1) / 2) * scaleX, y: (row - (rows - 1) / 2) * scaleY, noise: hash(i), left: col * w, top: row * h}
     })
+    seedGrass()
     levels = new Float32Array(cells.length)
     cursor.time = -10
     gusts.length = 0
