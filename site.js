@@ -1,10 +1,42 @@
 (() => {
   const $ = (selector, scope = document) => scope.querySelector(selector)
   const root = document.documentElement
-  $('#mode').onclick = () => {
-    root.dataset.mode = root.dataset.mode === 'dark' ? 'light' : 'dark'
-    try { localStorage.setItem('mode', root.dataset.mode) } catch {}
+  // Keep the same sixty-second phase through scrolling and page navigation.
+  const motion = matchMedia('(prefers-reduced-motion: reduce)')
+  let preferred = root.dataset.mode === 'dark' ? 'dark' : 'light'
+  let dawn = Date.now() - (preferred === 'dark' ? 30000 : 0)
+  try { dawn = Number(sessionStorage.getItem('forestDawn')) || dawn
+    sessionStorage.setItem('forestDawn',dawn) } catch {}
+  root.classList.add('sky-cycle')
+  let lastTint = -1
+  function syncSky() {
+    if(document.hidden) return
+    const phase = (Date.now()-dawn)*Math.PI/30000
+    const u = motion.matches ? Number(preferred==='dark') : Math.min(1,Math.max(0,.5-.92*Math.cos(phase)))
+    const tint = Math.round(u*u*(3-2*u)*100)
+    if(tint===lastTint) return
+    lastTint=tint
+    root.style.setProperty('--night',tint/100)
+    root.style.setProperty('--shade',tint+'%')
+    const dark = tint>=53
+    if(root.dataset.mode !== (dark?'dark':'light')) root.dataset.mode=dark?'dark':'light'
+    document.body.classList.toggle('night-sky',dark)
+    document.dispatchEvent(new Event('skychange'))
   }
+  $('#mode').onclick = () => {
+    preferred = root.dataset.mode === 'dark' ? 'light' : 'dark'
+    dawn = Date.now() - (preferred==='dark'?30000:0)
+    try { localStorage.setItem('mode',preferred); sessionStorage.setItem('forestDawn',dawn) } catch {}
+    syncSky()
+  }
+  syncSky()
+  setInterval(syncSky,80)
+  motion.addEventListener('change',syncSky)
+  document.addEventListener('visibilitychange',syncSky)
+  window.addEventListener('pageshow',()=>{
+    try { dawn = Number(sessionStorage.getItem('forestDawn')) || dawn } catch {}
+    syncSky()
+  })
   const toggle = $('#menu-toggle')
   const menu = $('#menu')
   function setMenu(open) {

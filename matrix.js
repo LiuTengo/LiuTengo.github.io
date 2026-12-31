@@ -11,18 +11,13 @@
   const ramp = '.,:;~-+=ox*%#@'
   const atlas = document.createElement('canvas')
   let cols, rows, scaleX, scaleY, w, h, levels, cells = []
-  const sky = document.querySelector('.hero-flow')
-  const day = ['#936633','#657b86','#536b78','#70503a','#2b564b','#607742','#455f3b','#879043','#c27e35']
-  const evening = ['#fff2bd','#bdcbdc','#85a0bb','#a79b93','#66afa9','#a3c7b7','#66999c','#8ba897','#d0ceac']
-  let night = 0, tint = -1, phase = root.dataset.mode === 'dark' ? Math.PI : 0
+  const day = ['#b59a39','#657458','#455b48','#302f1f','#1e3520','#617333','#152414','#899f39','#967f33','#c5d35b','#e4e999','#435c26']
+  const evening = ['#f2f2f2','#adadad','#929292','#aeaeae','#acacac','#cdcdcd','#979797','#c7c7c7','#ddd','#ccc','#eee','#aaa'].map(c=>c.length===4?c+c.slice(1):c)
+  let night = 0, tint = -1
   function updateSky() {
-    const u = clamp(.5-.92*cos(elapsed*Math.PI/30+phase))
-    night = u*u*(3-2*u)
-    const step = round(night*100)
-    if(step === tint) return
-    tint = step
-    sky.style.setProperty('--night',night)
-    document.body.classList.toggle('night-sky',night>.52)
+    night = Number(root.style.getPropertyValue('--night')) || 0
+    if(night === tint) return
+    tint = night
     paintAtlas()
   }
   function paintAtlas() {
@@ -38,7 +33,7 @@
       const rgb = [1,3,5].map(i=>round(parseInt(color.slice(i,i+2),16)*(1-blend)+parseInt(evening[row].slice(i,i+2),16)*blend))
       ink.fillStyle = 'rgb('+rgb.join(',')+')'
       for(let i=0;i<ramp.length;i++){
-        ink.globalAlpha = (.08+.24*i/ramp.length)*(1-.72*night)
+        ink.globalAlpha = (row>=6 && row!==8 ? .32+.39*i/ramp.length : .11+.26*i/ramp.length)*(1-.85*night)
         ink.fillRect(i*w,row*h,w,h)
         ink.globalAlpha = 1
         ink.fillText(ramp[i],(i+.5)*w,(row+.52)*h)
@@ -78,7 +73,7 @@
     }
     const wind = x => sin(.95*t+x*.12)+.42*sin(1.7*t+x*.25)
     // Red encodes light, blue labels the material for the glyph palette.
-    const grey = (n,id=2) => 'rgb('+round(n)+' 0 '+id*28+')'
+    const grey = (n,id=2) => 'rgb('+round(n)+ ' '+((id===6||id===7)?255:0)+' '+id*28+')'
     // Moon and thin banks of drifting mist
     const sunX = W*.36, sunY = -H*.295
     oval(sunX,sunY,6,6)
@@ -195,7 +190,7 @@
       ctx.fillText(i%3?'*':'+',x+.38*sin(t+x*.12),y)
     }
     if(night>.01){
-      ctx.fillStyle='#fff3d6'
+      ctx.fillStyle='#ffffff'
       for(let i=0;i<W*1.12;i++){
         const x=(hash(i+411)-.5)*W, y=H*(hash(i+721)*.38-.47)
         if(hypot(x-W*.36,y+H*.295)<6.5) continue
@@ -208,12 +203,12 @@
         const y=H*(.38-u*(.24+.25*hash(i+76)))+.7*cos(t+i)
         ctx.globalAlpha=night*sin(Math.PI*u)*(.66+.34*sin(t*3+i))
         const light=ctx.createRadialGradient(x,y,0,x,y,1.55)
-        light.addColorStop(0,'#fff9b9')
-        light.addColorStop(.22,'#e8ed8599')
-        light.addColorStop(1,'#ccd96a00')
+        light.addColorStop(0,'#ffffff')
+        light.addColorStop(.22,'#ffffff99')
+        light.addColorStop(1,'#ffffff00')
         ctx.fillStyle=light
         ctx.fillRect(x-1.55,y-1.55,3.1,3.1)
-        ctx.fillStyle='#fffbc2'
+        ctx.fillStyle='#ffffff'
         ctx.fillText('*',x,y)
       }
     }
@@ -238,7 +233,13 @@
       }
       const level = levels[i] += (clamp(value) - levels[i]) * response
       if (level < .015) return
-      const material = min(day.length-1,round((field[p+2]+field[p+6]+field[q+2]+field[q+6])/112))
+      let material = min(8,round((field[p+2]+field[p+6]+field[q+2]+field[q+6])/112))
+      // Slanting bands of sunlight ripple through the meadow.
+      if(field[p+1]+field[q+1]+field[p+5]+field[q+5]>110){
+        const u = x*.29+y*.48+1.5*sin(x*.16+elapsed*.22)+.7*sin(y*.63+x*.12)
+        const light = .42*sin(u)+.22*cos(u*2.2+y*.41)+.16*sin(x*1.1+y*1.67+elapsed*.46)+noise*.36
+        material = light>.84 ? 10 : light>.55 ? 9 : light>.23 ? 7 : light>-.17 ? 11 : 6
+      }
       const srcY = h*material
       const density = level * (ramp.length - 1)
       const index = floor(density)
@@ -319,10 +320,7 @@
   }
   document.addEventListener('visibilitychange', sync)
   new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync() }).observe(canvas)
-  new MutationObserver(() => {
-    phase = (root.dataset.mode === "dark" ? Math.PI : 0)-elapsed*Math.PI/30
-    draw()
-  }).observe(root, {attributes: true, attributeFilter: ['data-mode']})
+  document.addEventListener('skychange',()=>{if(!running) draw()})
   let resizeFrame
   const scheduleRebuild = () => {
     cancelAnimationFrame(resizeFrame)
