@@ -55,6 +55,9 @@ a:hover, button:hover {color: var(--accent)}
 .svg-defs {position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none}
 .goo-host {position: relative; isolation: isolate}
 .goo-host > :not(.goo-layer) {position: relative; z-index: 1}
+#menu.goo-host a:is(:hover, :focus-visible, :active), .mast.goo-host .brand:is(:hover, :focus-visible, :active) {color: var(--ink)}
+#menu.goo-host > .goo-layer {inset: 0 -18px}
+.mast.goo-host > .goo-layer {inset: 0 -14px}
 .goo-layer {position: absolute; inset: 0; z-index: 0; pointer-events: none; filter: url(#gooey-filter)}
 .goo-blob {position: absolute; top: 0; left: 0; display: block; border-radius: 999px; opacity: 0; background: linear-gradient(135deg, #ffad7e, var(--accent) 52%, #ef440c); box-shadow: 0 0 10px #fa571d66; transition-property: transform, width, height, opacity; transition-duration: .34s, .34s, .34s, .18s; transition-timing-function: cubic-bezier(.22,.8,.24,1); will-change: transform, width, height}
 .goo-layer.is-active .goo-blob {opacity: var(--goo-opacity, .94)}
@@ -269,6 +272,7 @@ dialog input {width: 100%; font: inherit; background: transparent; color: inheri
     display: none; padding: 13px 28px 21px; background: var(--bg); border-bottom: 1px solid var(--line);
     box-shadow: 0 12px 16px -17px #0008; flex-wrap: wrap; gap: 8px 30px;
   }
+  #menu.goo-host > .goo-layer {inset: 0}
   #menu.open {display: flex}
   .signal {font-size: 10px}
   .hero-hint {display: none}

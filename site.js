@@ -309,8 +309,11 @@
 
   // Gooey controls: three lagged blobs below the buttons are fused by an SVG threshold filter.
   // The lead blob reaches the next button first; the slower tail stretches, pinches off and dissolves.
-  if (!reducedMotion.matches && matchMedia('(hover: hover) and (pointer: fine)').matches) {
-    document.querySelectorAll('[data-gooey]').forEach(host => {
+  {
+    const finePointer = matchMedia('(hover: hover) and (pointer: fine)')
+    document.querySelectorAll('.mast, #menu, [data-gooey]').forEach(host => {
+      const header = host.matches('.mast, #menu')
+      if (!header && !finePointer.matches) return
       host.classList.add('goo-host')
       const layer = document.createElement('span')
       layer.className = 'goo-layer'
@@ -322,26 +325,35 @@
         return blob
       })
       host.append(layer)
-      let activeTarget
+      let activeTarget, leaveTimer
       function targetOf(node) {
         if (!(node instanceof Element)) return null
         const target = node.closest('button, a[href]')
-        return target && host.contains(target) ? target : null
+        return target && target.closest('.goo-host') === host ? target : null
       }
       function place(target, immediate) {
         const box = layer.getBoundingClientRect(), rect = target.getBoundingClientRect(), pad = 2.5
         for (const blob of blobs) {
           if (immediate) blob.style.transition = 'none'
-          blob.style.width = rect.width + pad * 2 + 'px'
+          const inset = header ? 12 : pad
+          blob.style.width = rect.width + inset * 2 + 'px'
           blob.style.height = rect.height + pad * 2 + 'px'
-          blob.style.transform = `translate3d(${rect.left - box.left - pad}px,${rect.top - box.top - pad}px,0)`
+          blob.style.transform = `translate3d(${rect.left - box.left - inset}px,${rect.top - box.top - pad}px,0)`
         }
         if (immediate) requestAnimationFrame(() => {
           for (const blob of blobs) blob.style.transition = ''
+          if (activeTarget !== target) return
           layer.classList.add('is-active')
         })
       }
       function moveTo(target) {
+        clearTimeout(leaveTimer)
+        if (reducedMotion.matches) return
+        if (!target && host === menu) {
+          // Let the tail bridge the gap between neighbouring links.
+          leaveTimer = setTimeout(hide, 130)
+          return
+        }
         if (!target || target.matches(':disabled')) { hide(); return }
         if (activeTarget === target && layer.classList.contains('is-active')) return
         const first = !activeTarget
@@ -349,12 +361,19 @@
         place(target, first)
       }
       function hide() {
+        clearTimeout(leaveTimer)
         activeTarget = undefined
         layer.classList.remove('is-active')
       }
       host.addEventListener('pointerover', event => moveTo(targetOf(event.target)))
       host.addEventListener('pointerdown', event => moveTo(targetOf(event.target)))
       host.addEventListener('pointerleave', hide)
+      if (header) {
+        host.addEventListener('pointerup', event => {
+          if (event.pointerType === 'touch') leaveTimer = setTimeout(hide, 180)
+        })
+        host.addEventListener('pointercancel', hide)
+      }
       host.addEventListener('focusin', event => moveTo(targetOf(event.target)))
       host.addEventListener('focusout', event => { if (!host.contains(event.relatedTarget)) hide() })
       addEventListener('resize', hide, {passive: true})
