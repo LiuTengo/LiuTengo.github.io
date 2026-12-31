@@ -23,112 +23,102 @@
   }
 
   // Sample a small luminance canvas at the fixed character centres.
-  const sea = document.createElement('canvas')
-  const g = sea.getContext('2d', {willReadFrequently: true})
+  const fieldCanvas = document.createElement('canvas')
+  const g = fieldCanvas.getContext('2d', {willReadFrequently: true})
   function fill(color) { g.fillStyle = color; g.fill() }
   function line(color, width) { g.strokeStyle = color; g.lineWidth = width; g.stroke() }
   function oval(x,y,a,b) {
     g.beginPath()
     g.ellipse(x,y,a,b,0,0,2*Math.PI)
   }
-  function whale(t, drift) {
-    g.save()
-    g.translate(-drift*sin(t*.18), 1.6*sin(t*.54))
-    g.rotate(-.075 + .045*cos(t*.54))
-    const beat = sin(t*1.35), tail = -4 + 4*beat
-    // Far flipper and dorsal fin
-    g.beginPath()
-    g.moveTo(-12,4)
-    g.bezierCurveTo(-13,8,-20,14,-23,13)
-    g.quadraticCurveTo(-21,9,-19,3)
-    fill('#666')
-    g.beginPath()
-    g.moveTo(1,-5)
-    g.quadraticCurveTo(6,-6,10,-9)
-    g.quadraticCurveTo(8,-6,13,-3)
-    fill('#bbb')
-    // The tail stock bends into the two lobes of the fluke.
-    g.beginPath()
-    g.moveTo(-30,0)
-    g.bezierCurveTo(-27,-8,-12,-11,3,-6)
-    g.bezierCurveTo(15,-2,19,tail+3,24,tail)
-    g.bezierCurveTo(25,tail-4,28,tail-8,34,tail-9)
-    g.quadraticCurveTo(31,tail-6,29,tail)
-    g.quadraticCurveTo(34,tail+2,34,tail+6)
-    g.quadraticCurveTo(28,tail+5,24,tail+2)
-    g.bezierCurveTo(12,tail+9,-1,11,-17,8)
-    g.quadraticCurveTo(-29,6,-30,0)
-    const shade = g.createLinearGradient(0,-8,0,9)
-    ;['#fff','#aaa','#555','#999','#eee'].forEach((v,i)=>shade.addColorStop(i/4,v))
-    fill(shade)
-    line('#ccc',.48)
-    g.save()
-    g.clip()
-    for(let i=0;i<6;i++) {
-      g.beginPath()
-      g.moveTo(-30,.4+i*.54)
-      g.bezierCurveTo(-22,1+i*1.6,-11,1+i*1.7,-4,9+i)
-      line(i ? '#555' : '#161616',i ? .44 : .85)
-    }
-    for(let i=0;i<100;i++) {
-      oval(hash(i)*56-28,hash(i+101)*8-8,.22+hash(i+250)*.45,.23)
-      fill('#fff')
-    }
-    g.restore()
-    oval(-19,.2,1.65,1.38); fill('#eee')
-    oval(-19,.2,1.23,1.12); fill('#000')
-    g.translate(-10,3)
-    g.rotate(.22*beat)
-    g.beginPath()
-    g.moveTo(-2,1)
-    g.bezierCurveTo(0,5,9,13,16,12)
-    g.bezierCurveTo(12,10,8,-1,2,-1)
-    fill('#888')
-    line('#eee',.65)
-    g.restore()
-  }
-  function ocean(t) {
-    const width = cols*scaleX, height = rows*scaleY
+  function landscape(t) {
+    const W = cols*scaleX, H = rows*scaleY
     g.setTransform(2/scaleX,0,0,2/scaleY,cols,rows)
     g.fillStyle = '#000'
-    g.fillRect(-width,-height,width*2,height*2)
-    // Ribbon kelp rooted along the edges.
-    for(let i=0;i<width*.65;i++) {
-      const x = (hash(i+17)-.5)*width
-      const length = height*(.09+.23*(x*2/width)**2)*(.42+.58*hash(i+9))
-      g.save()
-      g.translate(x,height*.51)
+    g.fillRect(-W,-H,W*2,H*2)
+    const wind = x => sin(.95*t+x*.12)+.42*sin(1.7*t+x*.25)
+    const grey = n => 'rgb('+round(n)+' 0 0)'
+    // Moon and thin banks of drifting mist
+    const moonX = min(23,W*.29), moonY = -H*.21
+    oval(moonX,moonY,6,6)
+    fill('#ccc')
+    for(let i=0;i<8;i++){
+      const x = ((t*.75+i*31)%(W+36))-W/2-18
+      oval(x,moonY+2+sin(i*8)*4,8+5*hash(i),.36)
+      fill('#444')
+    }
+    function ridge(x,k) {
+      return H*(.065+k*.068) + 3.6*sin(x*.093+2*k)+2*sin(x*.22+k)+.6*sin(x*.63+2*k)+.3*cos(x*1.9)
+    }
+    for(let k=0;k<2;k++){
+      const shade = g.createLinearGradient(0,H*(.065+k*.068)-4,0,H*(.065+k*.068)+7)
+      shade.addColorStop(0,k?'#888':'#555')
+      shade.addColorStop(1,'#080808')
       g.beginPath()
-      for(let j=0;j<=32;j++) {
-        const u = 1-abs(j/16-1)
-        const sway = u*(3*sin(t*.72+i+u*4)+2*cos(t*.55+u*3))
-        g.lineTo(sway+(j<16?1:-1)*sin(u*3.14)*.85,-u*length)
+      g.moveTo(-W/2,H)
+      for(let x=-W/2;x<W/2+1;x+=.45)g.lineTo(x,ridge(x,k))
+      g.lineTo(W/2,H)
+      fill(shade)
+    }
+    // A distant stand of firs follows the slope.
+    for(let i=0;i<W*.84;i++){
+      const x = hash(i+8)*W-W/2, y = H*.34+3*sin(x*.09)-x*.04
+      const h = (2+hash(i+32)*8)*(x>9?1.35:.76)
+      g.beginPath()
+      g.moveTo(x-h*.16,y)
+      g.lineTo(x+wind(x)*.24,y-h)
+      g.lineTo(x+h*.16,y)
+      fill(grey(65+95*hash(i+81)))
+    }
+    const ground = x => H*.32 + 3*sin(x*.1)+.5*cos(x*.52)
+    const base = -min(18,W*.14), rootY = ground(base)+1
+    g.save()
+    g.translate(base,rootY)
+    const size = min(1.22,H/51,W/70)
+    g.scale(size,size)
+    g.lineCap = 'round'
+    // Curved trunk with staggered, wind-sculpted boughs.
+    g.beginPath()
+    g.moveTo(-5,1)
+    g.bezierCurveTo(4,-3,-5,-10,3,-16)
+    g.bezierCurveTo(9,-21,0,-23,9,-30)
+    g.bezierCurveTo(4,-22,11,-21,5,-15)
+    g.bezierCurveTo(-1,-8,6,-3,8,1)
+    fill('#eee')
+    const boughs = [[2,-12,-14,-15,8],[3,-15,16,-12,8],[6,-20,21,-19,8],[5,-19,-7,-22,9],[5,-24,14,-25,7],[6,-26,1,-27,6],[7,-28,9,-31,7]]
+    boughs.forEach(([x,y,a,b,r],j)=>{
+      const sway = wind(a+j)*.65
+      a += sway
+      b += sway*.37
+      g.beginPath()
+      g.moveTo(x,y)
+      g.quadraticCurveTo((a+x)/2,y+1,a,b)
+      line('#ccc',1.1)
+      for(let n=0;n<42;n++){
+        const id = j*53+n, u = hash(id)*2-1
+        const px = a+r*u, py = b+2*u*u-3*hash(id+434)+.3*wind(px)
+        if(n%6===0){
+          g.beginPath(); g.moveTo(a,b+1); g.lineTo(px,py); line('#999',.55)
+        }
+        oval(px,py,1.1+hash(id+591)*1.65,.55+hash(id+761)*.84)
+        fill(grey(108+hash(id+249)*145))
       }
-      fill('rgb('+round(44+hash(i+75)*95)+' 0 0)')
-      g.restore()
-    }
-    for(let i=0;i<65;i++) {
-      const y = height*(.5-((hash(i+33)+t*(.012+.019*hash(i)))%1))
-      oval(width*(hash(i+81)-.5)+1.2*sin(t+i),y,.46,.46)
-      line('#888',.4)
-    }
-    for(let i=0;i<21;i++) {
-      const x = (width+16)*((hash(i+16)+t*.031)%1-.5)
-      const y = (i%3 ? -1 : 1)*height*(.24+.16*hash(i+55))+sin(t+i)
-      g.save()
-      g.translate(x,y)
-      const size = .46+.68*hash(i+6)
-      g.scale(size,size)
-      oval(0,0,2.7,.95)
-      fill('#bbb')
-      const end = -4.1+.6*sin(t*5+i)
+    })
+    g.restore()
+    for(let x=-W/2;x<W/2;x+=.37){
+      const y = ground(x), h = hash(round(x*50)+900)*4
       g.beginPath()
-      g.moveTo(-1.6,0); g.lineTo(end,-1.3); g.lineTo(end,1.3)
-      fill('#aaa')
-      g.restore()
+      g.moveTo(x,H/2)
+      g.lineTo(x,y)
+      g.lineTo(x+(.28+.22*wind(x))*h,y-h)
+      line(grey(55+145*hash(round(x*20))),.55)
     }
-    whale(t,max(1,(width-69)*.32))
-    return g.getImageData(0,0,sea.width,sea.height).data
+    for(let i=0;i<22;i++){
+      const x = ((t*2.2+hash(i+54)*W)%W)-W/2
+      const y = ((t*.85+hash(i+68)*H)%H)-H/2+sin(i+t)*.7
+      oval(x,y,.68,.36); fill('#bbb')
+    }
+    return g.getImageData(0,0,fieldCanvas.width,fieldCanvas.height).data
   }
   let elapsed = 0, last = 0, frame, visible = false
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
@@ -140,11 +130,11 @@
     const response = dt ? 1 - exp(-dt / .085) : 1
     if (!cells.length) return
     ctx.clearRect(0, 0, canvas.width, canvas.height)
-    const field = ocean(elapsed)
+    const field = landscape(elapsed)
     const age = elapsed - cursor.time, burstAge = elapsed - impulse.time
     cells.forEach(({x, y, left, top, noise}, i) => {
-      const p = 4*(floor(i/cols)*2*sea.width + (i%cols)*2)
-      const q = p + 4*sea.width
+      const p = 4*(floor(i/cols)*2*fieldCanvas.width + (i%cols)*2)
+      const q = p + 4*fieldCanvas.width
       let value = (field[p]+field[p+4]+field[q]+field[q+4]) / 1020
       value *= .88 + noise*.23
       if (age < 1.2) {
@@ -181,8 +171,8 @@
     scaleY = h / dpr / scenePitch
     cols = ceil(rect.width * dpr / w)
     rows = ceil(rect.height * dpr / h)
-    sea.width = cols*2
-    sea.height = rows*2
+    fieldCanvas.width = cols*2
+    fieldCanvas.height = rows*2
     canvas.width = cols * w
     canvas.height = rows * h
     canvas.style.width = canvas.width / dpr + 'px'
@@ -217,7 +207,7 @@
     cursor.y = (event.offsetY / canvas.clientHeight - .5) * rows * scaleY
     cursor.time = elapsed
   })
-  // A press launches a brighter ring through the water, on touch screens too.
+  // A press launches a brighter ring through the landscape, on touch screens too.
   canvas.addEventListener('pointerdown', event => {
     if (!running) return
     const rect = canvas.getBoundingClientRect()
