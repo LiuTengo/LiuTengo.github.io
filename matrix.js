@@ -11,15 +11,39 @@
   const ramp = '.,:;~-+=ox*%#@'
   const atlas = document.createElement('canvas')
   let cols, rows, scaleX, scaleY, w, h, levels, cells = []
+  const sky = document.querySelector('.hero-flow')
+  const day = ['#936633','#657b86','#536b78','#70503a','#2b564b','#607742','#455f3b','#879043','#c27e35']
+  const evening = ['#fff2bd','#bdcbdc','#85a0bb','#a79b93','#66afa9','#a3c7b7','#66999c','#8ba897','#d0ceac']
+  let night = 0, tint = -1, phase = root.dataset.mode === 'dark' ? Math.PI : 0
+  function updateSky() {
+    const u = clamp(.5-.92*cos(elapsed*Math.PI/30+phase))
+    night = u*u*(3-2*u)
+    const step = round(night*100)
+    if(step === tint) return
+    tint = step
+    sky.style.setProperty('--night',night)
+    document.body.classList.toggle('night-sky',night>.52)
+    paintAtlas()
+  }
   function paintAtlas() {
     atlas.width = w * ramp.length
-    atlas.height = h
+    atlas.height = h*day.length
     const ink = atlas.getContext('2d')
-    ink.fillStyle = root.dataset.mode === 'dark' ? '#d2f7ff' : '#e94b14'
     ink.font = 'bold ' + floor(min(w * 1.58, h * .96)) + 'px Consolas, monospace'
     ink.textAlign = 'center'
     ink.textBaseline = 'middle'
-    for (let i = 0; i < ramp.length; i++) ink.fillText(ramp[i], (i + .5) * w, h * .52)
+    // Keep silhouettes dark against the fading sky until dusk.
+    day.forEach((color,row)=>{
+      const blend = row === 0 ? Math.sqrt(night) : night**2.6
+      const rgb = [1,3,5].map(i=>round(parseInt(color.slice(i,i+2),16)*(1-blend)+parseInt(evening[row].slice(i,i+2),16)*blend))
+      ink.fillStyle = 'rgb('+rgb.join(',')+')'
+      for(let i=0;i<ramp.length;i++){
+        ink.globalAlpha = (.08+.24*i/ramp.length)*(1-.72*night)
+        ink.fillRect(i*w,row*h,w,h)
+        ink.globalAlpha = 1
+        ink.fillText(ramp[i],(i+.5)*w,(row+.52)*h)
+      }
+    })
   }
 
   // Sample a small luminance canvas at the fixed character centres.
@@ -41,7 +65,7 @@
     while (gusts.length && t-gusts[0].time > 2.6) gusts.shift()
     function gust(x,y,depth) {
       let force = 0
-      const radius = 11-4*depth
+      const radius = 14-5*depth
       for (const wave of gusts) {
         const dx = x-wave.x, d = hypot(dx,y-wave.y)/radius
         if (d >= 1) continue
@@ -53,24 +77,27 @@
       return Math.tanh(force*2)*(1-.72*depth)
     }
     const wind = x => sin(.95*t+x*.12)+.42*sin(1.7*t+x*.25)
-    const grey = n => 'rgb('+round(n)+' 0 0)'
+    // Red encodes light, blue labels the material for the glyph palette.
+    const grey = (n,id=2) => 'rgb('+round(n)+' 0 '+id*28+')'
     // Moon and thin banks of drifting mist
     const sunX = W*.36, sunY = -H*.295
     oval(sunX,sunY,6,6)
-    fill('#ccc')
-    for(let i=0;i<8;i++){
+    fill(grey(228,0))
+    for(let i=0;i<19;i++){
       const x = ((t*.75+i*31)%(W+36))-W/2-18
-      const y = sunY+4+sin(i*8)*4, push = gust(x,y,1)
+      const y = sunY+4+sin(i*8)*4+(i>=8?hash(i)*H*.19:0), push = gust(x,y,1)
       oval(x+push*4,y-abs(push)*1.3,8+5*hash(i)+abs(push)*2,.44)
-      fill('#444')
+      g.globalAlpha = i<8 ? 1 : night
+      fill(grey(104,1))
+      g.globalAlpha = 1
     }
     function ridge(x,k) {
       return H*(.014+k*.063) + 3.6*sin(x*.093+2*k)+2*sin(x*.22+k)+.6*sin(x*.63+2*k)+.3*cos(x*1.9)
     }
     for(let k=0;k<2;k++){
       const shade = g.createLinearGradient(0,H*(.014+k*.063)-4,0,H*(.014+k*.063)+7)
-      shade.addColorStop(0,k?'#666':'#444')
-      shade.addColorStop(1,'#000')
+      shade.addColorStop(0,grey(k?116:86))
+      shade.addColorStop(1,grey(0))
       g.beginPath()
       g.moveTo(-W/2,H)
       for(let x=-W/2;x<W/2+1;x+=.45)g.lineTo(x,ridge(x,k))
@@ -101,7 +128,7 @@
     g.bezierCurveTo(9,-21,0,-23,9,-30)
     g.bezierCurveTo(4,-22,11,-21,5,-15)
     g.bezierCurveTo(-1,-8,6,-3,8,1)
-    fill('#eee')
+    fill(grey(237,3))
     const boughs = [[2,-12,-14,-15,8],[3,-15,16,-12,8],[6,-20,21,-19,8],[5,-19,-7,-22,9],[5,-24,14,-25,7],[6,-26,1,-27,6],[7,-28,9,-31,7]]
     boughs.forEach(([x,y,a,b,r],j)=>{
       const push = gust(base+a*size,rootY+b*size,.5)
@@ -111,16 +138,16 @@
       g.beginPath()
       g.moveTo(x,y)
       g.quadraticCurveTo((a+x)/2,y+1,a,b)
-      line('#ccc',1.1)
+      line(grey(201,3),1.1)
       for(let n=0;n<42;n++){
         const id = j*53+n, u = hash(id)*2-1
         const flutter = gust(base+(a+r*u)*size,rootY+b*size,.5)
         const px = a+r*u+flutter*(1.25+sin(n+t*7)*.65), py = b+2*u*u-3*hash(id+434)+.3*wind(px)
         if(n%6===0){
-          g.beginPath(); g.moveTo(a,b+1); g.lineTo(px,py); line('#999',.55)
+          g.beginPath(); g.moveTo(a,b+1); g.lineTo(px,py); line(grey(148,3),.55)
         }
         oval(px,py,1.1+hash(id+591)*1.65,.55+hash(id+761)*.84)
-        fill(grey(108+hash(id+249)*145))
+        fill(grey(108+hash(id+249)*145,hash(id+91)>.64?5:4))
       }
     })
     g.restore()
@@ -136,14 +163,14 @@
         g.moveTo(x,H/2)
         g.lineTo(x,y)
         g.quadraticCurveTo(x+.12*bend,y-h*.62,x+bend,y-h/(1+.45*abs(bend)/h))
-        line(grey(56+layer*19+148*hash(seed+96)),.38+layer*.09)
+        line(grey(56+layer*19+148*hash(seed+96),sin(x*.71+layer)+hash(seed)>.62?7:6),.38+layer*.09)
       }
     }
     for(let i=0;i<22;i++){
       const x = ((t*2.2+hash(i+54)*W)%W)-W/2
       const y = ((t*.85+hash(i+68)*H)%H)-H/2+sin(i+t)*.7
       const push = gust(x,y,.35)
-      oval(x+push*5,y-abs(push)*2,.68,.36); fill('#bbb')
+      oval(x+push*5,y-abs(push)*2,.68,.36); fill(grey(188,8))
     }
     return g.getImageData(0,0,fieldCanvas.width,fieldCanvas.height).data
   }
@@ -152,11 +179,52 @@
   let running = !reduced.matches
   const cursor = {x: 0, y: 0, time: -10}
   const gusts = []
+  function accents(t) {
+    const W=cols*scaleX, H=rows*scaleY
+    ctx.save()
+    ctx.scale(w/scaleX,h/scaleY)
+    ctx.translate(W/2,H/2)
+    ctx.textAlign='center'
+    ctx.textBaseline='middle'
+    ctx.font='bold 1.15px monospace'
+    for(let i=0;i<W*.63;i++){
+      const x=(hash(i+433)-.5)*W
+      const y=H*.355+1.25*sin(x*.1)+.4*cos(x*.52)-hash(i+98)*4
+      ctx.globalAlpha=(1-night)*.96
+      ctx.fillStyle=['#b05848','#b78827','#88658b','#fff4d0'][i%4]
+      ctx.fillText(i%3?'*':'+',x+.38*sin(t+x*.12),y)
+    }
+    if(night>.01){
+      ctx.fillStyle='#fff3d6'
+      for(let i=0;i<W*1.12;i++){
+        const x=(hash(i+411)-.5)*W, y=H*(hash(i+721)*.38-.47)
+        if(hypot(x-W*.36,y+H*.295)<6.5) continue
+        ctx.globalAlpha=night*(.57+.32*sin(t*1.6+i))
+        ctx.fillText(i%8?'.':'+',x,y)
+      }
+      for(let i=0;i<W*.32;i++){
+        const u=(hash(i+901)+t*(.048+.032*hash(i)))%1
+        const x=W*(hash(i+321)-.5)+2*sin(.9*t+i)+sin(t*1.57+i)
+        const y=H*(.38-u*(.24+.25*hash(i+76)))+.7*cos(t+i)
+        ctx.globalAlpha=night*sin(Math.PI*u)*(.66+.34*sin(t*3+i))
+        const light=ctx.createRadialGradient(x,y,0,x,y,1.55)
+        light.addColorStop(0,'#fff9b9')
+        light.addColorStop(.22,'#e8ed8599')
+        light.addColorStop(1,'#ccd96a00')
+        ctx.fillStyle=light
+        ctx.fillRect(x-1.55,y-1.55,3.1,3.1)
+        ctx.fillStyle='#fffbc2'
+        ctx.fillText('*',x,y)
+      }
+    }
+    ctx.restore()
+  }
   function draw(dt = 0) {
     // Each character follows its target with a frame-rate independent response.
     const response = dt ? 1 - exp(-dt / .085) : 1
     if (!cells.length) return
     ctx.clearRect(0, 0, canvas.width, canvas.height)
+    updateSky()
     const field = landscape(elapsed)
     const age = elapsed - cursor.time
     cells.forEach(({x, y, left, top, noise}, i) => {
@@ -170,18 +238,21 @@
       }
       const level = levels[i] += (clamp(value) - levels[i]) * response
       if (level < .015) return
+      const material = min(day.length-1,round((field[p+2]+field[p+6]+field[q+2]+field[q+6])/112))
+      const srcY = h*material
       const density = level * (ramp.length - 1)
       const index = floor(density)
       const mix = density - index
       const alpha = Math.sqrt(level)
       ctx.globalAlpha = alpha * (1 - mix)
-      ctx.drawImage(atlas, index * w, 0, w, h, left, top, w, h)
+      ctx.drawImage(atlas, index * w, srcY, w, h, left, top, w, h)
       if (mix > 0) {
         ctx.globalAlpha = alpha * mix
-        ctx.drawImage(atlas, (index + 1) * w, 0, w, h, left, top, w, h)
+        ctx.drawImage(atlas, (index + 1) * w, srcY, w, h, left, top, w, h)
       }
     })
     ctx.globalAlpha = 1
+    accents(elapsed)
   }
   function rebuild() {
     const rect = stage.getBoundingClientRect()
@@ -249,7 +320,7 @@
   document.addEventListener('visibilitychange', sync)
   new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync() }).observe(canvas)
   new MutationObserver(() => {
-    paintAtlas()
+    phase = (root.dataset.mode === "dark" ? Math.PI : 0)-elapsed*Math.PI/30
     draw()
   }).observe(root, {attributes: true, attributeFilter: ['data-mode']})
   let resizeFrame

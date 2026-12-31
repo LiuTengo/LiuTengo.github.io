@@ -343,3 +343,14 @@ dialog input {width: 100%; font: inherit; background: transparent; color: inheri
   .reveal-wait {opacity: 1 !important; transform: none !important}
   .scroll-progress, .to-top, .signal-ping, .goo-layer {display: none !important}
 }
+.hero-flow {background: radial-gradient(ellipse at 85% 29%,#ffe6af85,transparent 36%),linear-gradient(#b8cdd2,#eee6ce 58%,#c1c4a6)}
+.hero-flow::before {content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 85% 29%,#55678466,transparent 34%),linear-gradient(#10182c,#253952 53%,#17282c);opacity:var(--night,0)}
+.hero-flow::after {content:'';position:absolute;inset:0;background:url('/grain.png');opacity:.12;mix-blend-mode:soft-light}
+body.home-first .mast {--ink:#202d30;--secondary:#32454a;color:var(--ink)}
+body.home-first.night-sky .mast {--ink:#fff9eb;--secondary:#e1e7ef}
+body.home-first .mast .brand img {filter:none}
+body.home-first.night-sky .mast .brand img {filter:invert(1)}
+@media(max-width:760px){
+  body.home-first #menu.open {background:#e2e5db}
+  body.home-first.night-sky #menu.open {background:#1a2639}
+}
