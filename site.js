@@ -8,10 +8,40 @@
   try { dawn = Number(sessionStorage.getItem('forestDawn')) || dawn
     sessionStorage.setItem('forestDawn',dawn) } catch {}
   root.classList.add('sky-cycle')
+  const lock=$('#time-lock')
+  let frozen=null
+  function restoreTime(){
+    try {
+      dawn=Number(sessionStorage.getItem('forestDawn'))||dawn
+      const saved=sessionStorage.getItem('forestLock')
+      frozen=saved===null?null:Number(saved)
+    } catch {}
+    showLock()
+  }
+  function showLock(){
+    lock.setAttribute('aria-pressed',String(frozen!==null))
+    lock.title=frozen===null?'锁定当前时间':'恢复昼夜循环'
+    lock.setAttribute('aria-label',lock.title)
+  }
+  function saveTime(){
+    try {
+      sessionStorage.setItem('forestDawn',dawn)
+      if(frozen===null) sessionStorage.removeItem('forestLock')
+      else sessionStorage.setItem('forestLock',frozen)
+    } catch {}
+    showLock()
+    syncSky()
+  }
+  lock.onclick=()=>{
+    if(frozen===null) frozen=(Date.now()-dawn)%60000
+    else { dawn=Date.now()-frozen; frozen=null }
+    saveTime()
+  }
+  restoreTime()
   let lastTint = -1
   function syncSky() {
     if(document.hidden) return
-    const phase = (Date.now()-dawn)*Math.PI/30000
+    const phase = (frozen??(Date.now()-dawn))*Math.PI/30000
     const u = motion.matches ? Number(preferred==='dark') : Math.min(1,Math.max(0,.5-.92*Math.cos(phase)))
     const tint = Math.round(u*u*(3-2*u)*100)
     if(tint===lastTint) return
@@ -26,15 +56,16 @@
   $('#mode').onclick = () => {
     preferred = root.dataset.mode === 'dark' ? 'light' : 'dark'
     dawn = Date.now() - (preferred==='dark'?30000:0)
-    try { localStorage.setItem('mode',preferred); sessionStorage.setItem('forestDawn',dawn) } catch {}
-    syncSky()
+    try { localStorage.setItem('mode',preferred) } catch {}
+    if(frozen!==null) frozen=preferred==='dark'?30000:0
+    saveTime()
   }
   syncSky()
   setInterval(syncSky,80)
   motion.addEventListener('change',syncSky)
   document.addEventListener('visibilitychange',syncSky)
   window.addEventListener('pageshow',()=>{
-    try { dawn = Number(sessionStorage.getItem('forestDawn')) || dawn } catch {}
+    restoreTime()
     syncSky()
   })
   const toggle = $('#menu-toggle')
@@ -225,12 +256,35 @@
     if (!matches.length) results.textContent = '未找到相关文章，换个关键词试试。'
     results.scrollTop = 0
   }
-  $('#search-open').onclick = openSearch
+  // Only a press and release on the search control counts as a pointer click.
+  const searchButton=$('#search-open')
+  let press=null
+  document.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary) return
+    press={id:e.pointerId,x:e.clientX,y:e.clientY,valid:e.button===0 && searchButton.contains(e.target),down:true}
+  },true)
+  function trackPress(e){
+    if(!press || press.id!==e.pointerId || !press.down) return
+    if(Math.hypot(e.clientX-press.x,e.clientY-press.y)>7) press.valid=false
+    if(e.type!=='pointermove') press.down=false
+    if(e.type==='pointercancel') press.valid=false
+  }
+  for(const type of ['pointermove','pointerup','pointercancel']) document.addEventListener(type,trackPress,true)
+  window.addEventListener('blur',()=>{press=null})
+  searchButton.onclick=e=>{
+    if(e.detail===0 || press?.valid) openSearch()
+  }
+  const contact=$('.contact')
+  document.addEventListener('click',e=>{if(!contact.contains(e.target)) contact.open=false})
+  contact.addEventListener('toggle',()=>{if(contact.open) setMenu(false)})
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape' && contact.open){contact.open=false;contact.querySelector('summary').focus()}
+  })
   input.oninput = search
   dialog.onclick = event => { if (event.target === dialog) dialog.close() }
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape') setMenu(false)
-    if (event.key === '/' && !dialog.open && !event.ctrlKey && !event.metaKey) {
+    if (event.key === '/' && !press?.down && !dialog.open && !event.ctrlKey && !event.metaKey) {
       event.preventDefault()
       openSearch()
     }

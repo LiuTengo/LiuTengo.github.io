@@ -369,3 +369,22 @@ body.home-first.night-sky .mast .brand img {filter:invert(1)}
 :root[data-mode=dark].sky-cycle .mast {--ink:white;--secondary:#eee}
 
 .night-sky .mast,.night-sky .hero-interface {filter:grayscale(1)}
+.hero .display canvas {user-select:none;-webkit-user-select:none;-webkit-user-drag:none;touch-action:pan-y pinch-zoom}
+#time-lock[aria-pressed=true] {color:var(--accent)}
+#time-lock[aria-pressed=false] .closed, #time-lock[aria-pressed=true] .unlocked {display:none}
+.tools .contact {position:relative;display:block}
+.contact summary {display:grid;place-items:center;height:40px;cursor:pointer;list-style:none}
+.contact summary::-webkit-details-marker {display:none}
+.contact[open] summary,.contact summary:hover {color:var(--accent)}
+.contact-panel {position:absolute;right:-8px;top:46px;width:212px;padding:14px 16px;border-radius:12px;background:var(--surface);color:var(--ink);box-shadow:0 8px 32px #0002;font-size:14px}
+.contact-panel span {font-weight:600;display:block;margin:2px 0 9px}
+.contact-panel nav {display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.contact-panel a {padding:7px 0;color:var(--secondary)}
+.contact-panel a:hover {color:var(--accent)}
+footer.wrap {justify-content:flex-end}
+@media(max-width:1000px){.tools{gap:3px} #menu{gap:21px}}
+@media(max-width:880px){.brand{font-size:19px;gap:6px}.tools > *{width:30px}.tools .github{width:33px}}
+@media(max-width:400px){.tools{gap:0}.tools > *,.tools .github{width:29px}.brand{font-size:17px}.tools .icon{width:18px;height:18px}.github::before{display:none}.tools .github{justify-items:center}}
+@media(max-width:345px){.brand{font-size:0;gap:0}}
+
+.mast.goo-host .tools button:hover,.mast.goo-host .tools #time-lock:hover {color:var(--ink)}
