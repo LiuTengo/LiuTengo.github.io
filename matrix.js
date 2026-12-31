@@ -152,8 +152,8 @@
   const bearings = 32, stamp = 32
   const atlas = document.createElement('canvas')
   let cols, rows, scaleX, scaleY, w, h, levels, cells = []
-  const day = ['#b59a39','#657458','#455b48','#302f1f','#1e3520','#617333','#152414','#899f39','#967f33','#c5d35b','#e4e999','#435c26']
-  const evening = ['#f2f2f2','#adadad','#929292','#aeaeae','#acacac','#cdcdcd','#979797','#c7c7c7','#ddd','#ccc','#eee','#aaa'].map(c=>c.length===4?c+c.slice(1):c)
+  const day = ['#c28b32','#657458','#677969','#271e15','#0c221a','#274529','#152414','#526e2e','#967f33','#c5d35b','#e4e999','#435c26']
+  const evening = ['#f2f2f2','#adadad','#787878','#aeaeae','#989898','#cdcdcd','#979797','#c7c7c7','#ddd','#ccc','#eee','#aaa'].map(c=>c.length===4?c+c.slice(1):c)
   let night = 0, tint = -1
   function updateSky() {
     night = Number(root.style.getPropertyValue('--night')) || 0
@@ -181,7 +181,16 @@
         const angle=i*Math.PI*2/bearings
         ink.setTransform(cos(angle),sin(angle),-sin(angle),cos(angle),(i+.5)*stamp,(pass*day.length+row+.5)*stamp)
         ink.font='bold 19px Consolas, monospace'
-        if(row===4 || row===5 || row===7){
+        if(row===0){
+          // Stagger short strokes across the disc without a radial direction.
+          ink.font='bold 16px Consolas, monospace'
+          ink.fillText('=:',-1,-4)
+          ink.fillText('+-',2,5)
+        } else if(row===3){
+          ink.font='bold 18px Consolas, monospace'
+          ink.fillText('||',0,-3)
+          ink.fillText('il',-1,5)
+        } else if(row===4 || row===5 || row===7){
           // Three needles spreading from a common twig.
           ink.font='bold 16px Consolas, monospace'
           ink.fillText('|',0,-4)
@@ -190,16 +199,28 @@
           ink.rotate(-.46); ink.fillText('i',-3,0)
           ink.rotate(.92); ink.fillText('!',3,0)
         } else {
-          ink.fillText(row===0?'=':row===2?'-':row===1?'~':row===8?'*':'|',0,0)
-          if(row===3) ink.fillText('|',6,2)
-          if(row===2 || row===0){
+          ink.fillText(row===2?'-':row===1?'~':row===8?'*':'|',0,0)
+          if(row===2){
             ink.fillText('=',4,5)
             ink.fillText('=',-4,-6)
           }
-          if(row===3) ink.fillText('!',-6,-1)
         }
       }
     })
+    // Soften the strokes once at atlas resolution, leaving the live canvas sharp.
+    const soft=document.createElement('canvas')
+    soft.width=atlas.width
+    soft.height=atlas.height
+    const brush=soft.getContext('2d')
+    brush.filter='blur(1.95px)'
+    brush.drawImage(atlas,0,0)
+    ink.resetTransform()
+    ink.globalCompositeOperation="destination-in"
+    ink.globalAlpha=.42
+    ink.fillRect(0,0,atlas.width,atlas.height)
+    ink.globalCompositeOperation="source-over"
+    ink.globalAlpha=1
+    ink.drawImage(soft,0,0)
   }
 
   // Sample a small luminance canvas at the fixed character centres.
@@ -340,7 +361,7 @@
     }
     for(let k=0;k<2;k++){
       const shade = g.createLinearGradient(0,H*(.014+k*.063)-4,0,H*(.014+k*.063)+7)
-      shade.addColorStop(0,grey(k?139:108,2,k))
+      shade.addColorStop(0,grey(k?119:85,2,k))
       shade.addColorStop(1,grey(0,2,k))
       g.beginPath()
       g.moveTo(-W/2,H)
@@ -453,13 +474,18 @@
       if(field[q+4]>field[sample]) sample=q+4
       const material=min(8,round(field[sample+2]/28))
       let angle=(field[sample+1]-127)/36
+      let opacity=Math.sqrt(level)
       let span=h*1.58, ox=0, oy=0
       if(material===0){
-        angle=Math.atan2(y+rows*scaleY*.295,x-cols*scaleX*.36)+Math.PI/2+.38*(noise-.5)
+        angle=.36*(noise-.5)+.16*jitter
+        opacity*=.83+.17*noise
         ox=w*(noise-.5)*.72; oy=h*(jitter)*.58
-        span=h*(1.54+.36*noise)
+        span=h*(1.75+.32*noise)
       } else if(material===2){
         const k=round(angle)
+        // Mist settles in the folds below each ridge, behind the pine.
+        const mist=y-rows*scaleY*(.014+.063*k)+1.15*sin(x*.18+elapsed*.15)+.55*cos(x*.42-elapsed*.21)
+        opacity*=(k ? .82 : .58)*(1-.68*exp(-.12*(mist-2.5)**2))
         angle=k ? slope1 : slope0
         span=h*(1.55+.4*noise)
         oy=h*(noise-.5)*.54
@@ -472,10 +498,16 @@
         oy=h*((jitter)*.75-.16*rustle)
         span=h*(1.65+.48*noise)
       }
-      if(material===3) {ox=w*(noise-.5)*.42; oy=h*(jitter)*.53}
+      if(material===3) {
+        span=h*(1.95+.23*noise)
+        ox=w*(noise-.5)*.37
+        oy=h*jitter*.46
+        opacity=min(1,opacity*1.2)
+      }
+      if(material===6) opacity*=.62
       const index=round(angle*bearings/(2*Math.PI)) & (bearings-1)
       batch.add(atlas,index*stamp,material*stamp,stamp,stamp,
-        left+ox+(w-span)*.5,top+oy+(h-span)*.5,span,span,Math.sqrt(level))
+        left+ox+(w-span)*.5,top+oy+(h-span)*.5,span,span,opacity)
     })
     meadow(elapsed)
     accents(elapsed)
