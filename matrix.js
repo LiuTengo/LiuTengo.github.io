@@ -37,18 +37,20 @@
     g.fillStyle = '#000'
     g.fillRect(-W,-H,W*2,H*2)
     // A travelling impulse with a soft recoil, sampled in scene coordinates.
-    const span = hypot(W,H)
-    while (gusts.length && t-gusts[0].time > 3) gusts.shift()
-    function gust(x,y) {
+    // Compact support: a wave cannot move samples outside its layer's radius.
+    while (gusts.length && t-gusts[0].time > 2.6) gusts.shift()
+    function gust(x,y,depth) {
       let force = 0
+      const radius = 11-4*depth
       for (const wave of gusts) {
-        const dx = x-wave.x, distance = hypot(dx,y-wave.y)
-        const age = t-wave.time-1.25*distance/span
-        if (age < 0 || age > 1.7) continue
-        const direction = Math.tanh((dx+2)/2.5)
-        force += direction*sin(5.6*age)*exp(-2.35*age-1.6*distance/span)
+        const dx = x-wave.x, d = hypot(dx,y-wave.y)/radius
+        if (d >= 1) continue
+        const age = (t-wave.time-.12*depth-.22*d)/(1+.55*depth)
+        if (age < 0 || age > 1.45) continue
+        const envelope = (1-d*d)**2
+        force += Math.tanh((dx+1.5)/1.6)*sin(7*age)*exp(-3*age)*envelope
       }
-      return Math.tanh(force*1.8)
+      return Math.tanh(force*2)*(1-.72*depth)
     }
     const wind = x => sin(.95*t+x*.12)+.42*sin(1.7*t+x*.25)
     const grey = n => 'rgb('+round(n)+' 0 0)'
@@ -58,17 +60,17 @@
     fill('#ccc')
     for(let i=0;i<8;i++){
       const x = ((t*.75+i*31)%(W+36))-W/2-18
-      const y = sunY+4+sin(i*8)*4, push = gust(x,y)
-      oval(x+push*6,y-abs(push)*1.3,8+5*hash(i)+abs(push)*2,.44)
+      const y = sunY+4+sin(i*8)*4, push = gust(x,y,1)
+      oval(x+push*4,y-abs(push)*1.3,8+5*hash(i)+abs(push)*2,.44)
       fill('#444')
     }
     function ridge(x,k) {
-      return H*(.065+k*.068) + 3.6*sin(x*.093+2*k)+2*sin(x*.22+k)+.6*sin(x*.63+2*k)+.3*cos(x*1.9)
+      return H*(.014+k*.063) + 3.6*sin(x*.093+2*k)+2*sin(x*.22+k)+.6*sin(x*.63+2*k)+.3*cos(x*1.9)
     }
     for(let k=0;k<2;k++){
-      const shade = g.createLinearGradient(0,H*(.065+k*.068)-4,0,H*(.065+k*.068)+7)
-      shade.addColorStop(0,k?'#888':'#555')
-      shade.addColorStop(1,'#080808')
+      const shade = g.createLinearGradient(0,H*(.014+k*.063)-4,0,H*(.014+k*.063)+7)
+      shade.addColorStop(0,k?'#666':'#444')
+      shade.addColorStop(1,'#000')
       g.beginPath()
       g.moveTo(-W/2,H)
       for(let x=-W/2;x<W/2+1;x+=.45)g.lineTo(x,ridge(x,k))
@@ -77,17 +79,17 @@
     }
     // A distant stand of firs follows the slope.
     for(let i=0;i<W*.84;i++){
-      const x = hash(i+8)*W-W/2, y = H*.34+3*sin(x*.09)-x*.04
-      const h = (2+hash(i+32)*8)*(x>9?1.35:.76)
+      const x = hash(i+8)*W-W/2, y = H*.21+1.3*sin(x*.09)-x*.012
+      const h = (1+hash(i+32)*4)*(x>9?1.15:.76)
       g.beginPath()
       g.moveTo(x-h*.16,y)
       g.lineTo(x+wind(x)*.24,y-h)
       g.lineTo(x+h*.16,y)
-      fill(grey(65+95*hash(i+81)))
+      fill(grey(41+54*hash(i+81)))
     }
-    const ground = x => H*.32 + 3*sin(x*.1)+.5*cos(x*.52)
+    const ground = x => H*.355 + 1.25*sin(x*.1)+.4*cos(x*.52)
     const size = min(1.22,H/51,W/76)
-    const base = max(-W*.245, -W/2+26*size), rootY = ground(base)+1
+    const base = -W/2+max(W*.065,6*size), rootY = ground(base)+1
     g.save()
     g.translate(base,rootY)
     g.scale(size,size)
@@ -102,8 +104,8 @@
     fill('#eee')
     const boughs = [[2,-12,-14,-15,8],[3,-15,16,-12,8],[6,-20,21,-19,8],[5,-19,-7,-22,9],[5,-24,14,-25,7],[6,-26,1,-27,6],[7,-28,9,-31,7]]
     boughs.forEach(([x,y,a,b,r],j)=>{
-      const push = gust(base+a*size,rootY+b*size)
-      const sway = wind(a+j)*.65 + push*3.4
+      const push = gust(base+a*size,rootY+b*size,.5)
+      const sway = wind(a+j)*.65 + push*2.4
       a += sway
       b += sway*.23 - abs(push)*1.3
       g.beginPath()
@@ -112,7 +114,8 @@
       line('#ccc',1.1)
       for(let n=0;n<42;n++){
         const id = j*53+n, u = hash(id)*2-1
-        const px = a+r*u+push*sin(n+t*7)*.85, py = b+2*u*u-3*hash(id+434)+.3*wind(px)
+        const flutter = gust(base+(a+r*u)*size,rootY+b*size,.5)
+        const px = a+r*u+flutter*(1.25+sin(n+t*7)*.65), py = b+2*u*u-3*hash(id+434)+.3*wind(px)
         if(n%6===0){
           g.beginPath(); g.moveTo(a,b+1); g.lineTo(px,py); line('#999',.55)
         }
@@ -128,7 +131,7 @@
         const y = ground(x)+layer*2+hash(seed+44)
         const lush = exp(-((x-base)**2)/240)
         const h = (1.3+hash(seed+8)*3.55)*(1+.32*lush)
-        const bend = (.13+.17*wind(x)+.42*(hash(seed+90)-.5)+.91*gust(x,y-h*.6))*h
+        const bend = (.13+.17*wind(x)+.42*(hash(seed+90)-.5)+.91*gust(x,y-h*.6,layer ? 0 : .22))*h
         g.beginPath()
         g.moveTo(x,H/2)
         g.lineTo(x,y)
@@ -139,7 +142,7 @@
     for(let i=0;i<22;i++){
       const x = ((t*2.2+hash(i+54)*W)%W)-W/2
       const y = ((t*.85+hash(i+68)*H)%H)-H/2+sin(i+t)*.7
-      const push = gust(x,y)
+      const push = gust(x,y,.35)
       oval(x+push*5,y-abs(push)*2,.68,.36); fill('#bbb')
     }
     return g.getImageData(0,0,fieldCanvas.width,fieldCanvas.height).data
@@ -185,8 +188,8 @@
     if (rect.width < 1 || rect.height < 1) return
     const scenePitch = min(24, rect.width / 72, rect.height / 48)
     const dpr = min(2, devicePixelRatio || 1)
-    w = round(max(5, min(10, scenePitch * .55)) * dpr)
-    h = round(w * 1.38)
+    w = round(max(4, min(8, scenePitch * .44)) * dpr)
+    h = round(w * 1.32)
     scaleX = w / dpr / scenePitch
     scaleY = h / dpr / scenePitch
     cols = ceil(rect.width * dpr / w)
