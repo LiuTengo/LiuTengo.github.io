@@ -22,86 +22,114 @@
     for (let i = 0; i < ramp.length; i++) ink.fillText(ramp[i], (i + .5) * w, h * .52)
   }
 
-  const stars = [[-32,-10,3],[-17,-16,2],[30,7,3],[18,15,2],[11,-19,1],[-34,17,1]]
-  function sky(x, y, t, noise) {
-    let light = noise > .972 ? (.16 + .78 * hash(noise)) * (.65 + .35 * sin(t * 2 + noise * 800)) : 0
-    for (const [a, b, r] of stars) {
-      const dx = abs(x-a), dy = abs(y-b)
-      if (dx > r || dy > r) continue
-      const dist = dx + dy + (dx && dy ? 1 : 0)
-      const twinkle = .65 + .35 * sin(t * 2.5 + a)
-      light = max(light, clamp(1.5 - dist / r * 1.2) * (dist ? twinkle : 1))
-    }
-    return light
+  // Sample a small luminance canvas at the fixed character centres.
+  const sea = document.createElement('canvas')
+  const g = sea.getContext('2d', {willReadFrequently: true})
+  function fill(color) { g.fillStyle = color; g.fill() }
+  function line(color, width) { g.strokeStyle = color; g.lineWidth = width; g.stroke() }
+  function oval(x,y,a,b) {
+    g.beginPath()
+    g.ellipse(x,y,a,b,0,0,2*Math.PI)
   }
-
-  // Rotate into the planet's equatorial plane. Draw the far half of the rings
-  // behind the sphere, then cut a narrow shadow along their near edge.
-  function orbit(x, y, t, noise) {
-    const a = .36 + .025 * sin(t * .5)
-    const u = x*cos(a) - y*sin(a), v = x*sin(a) + y*cos(a)
-    const d = hypot(u,v), r = 14.1
-    const ring = hypot(u, v * 4.55)
-    if (d < r && !(v > 0 && ring > 18 && ring < 34)) {
-      const z = sqrt(r*r-d*d)
-      const lat = v - .22*z
-      const diffuse = clamp((.68*z - .65*u - .48*v)/r)
-      const bands = .77 + .12*sin(1.2*lat) + .08*cos(2.9*lat + t*.5) + .07*sin(.5*lat)
-      const rim = clamp(d - r + 1.25)
-      return max(rim*.72, .055 + diffuse * bands + (noise-.44)*.18)
+  function whale(t, drift) {
+    g.save()
+    g.translate(-drift*sin(t*.18), 1.6*sin(t*.54))
+    g.rotate(-.075 + .045*cos(t*.54))
+    const beat = sin(t*1.35), tail = -4 + 4*beat
+    // Far flipper and dorsal fin
+    g.beginPath()
+    g.moveTo(-12,4)
+    g.bezierCurveTo(-13,8,-20,14,-23,13)
+    g.quadraticCurveTo(-21,9,-19,3)
+    fill('#666')
+    g.beginPath()
+    g.moveTo(1,-5)
+    g.quadraticCurveTo(6,-6,10,-9)
+    g.quadraticCurveTo(8,-6,13,-3)
+    fill('#bbb')
+    // The tail stock bends into the two lobes of the fluke.
+    g.beginPath()
+    g.moveTo(-30,0)
+    g.bezierCurveTo(-27,-8,-12,-11,3,-6)
+    g.bezierCurveTo(15,-2,19,tail+3,24,tail)
+    g.bezierCurveTo(25,tail-4,28,tail-8,34,tail-9)
+    g.quadraticCurveTo(31,tail-6,29,tail)
+    g.quadraticCurveTo(34,tail+2,34,tail+6)
+    g.quadraticCurveTo(28,tail+5,24,tail+2)
+    g.bezierCurveTo(12,tail+9,-1,11,-17,8)
+    g.quadraticCurveTo(-29,6,-30,0)
+    const shade = g.createLinearGradient(0,-8,0,9)
+    ;['#fff','#aaa','#555','#999','#eee'].forEach((v,i)=>shade.addColorStop(i/4,v))
+    fill(shade)
+    line('#ccc',.48)
+    g.save()
+    g.clip()
+    for(let i=0;i<6;i++) {
+      g.beginPath()
+      g.moveTo(-30,.4+i*.54)
+      g.bezierCurveTo(-22,1+i*1.6,-11,1+i*1.7,-4,9+i)
+      line(i ? '#555' : '#161616',i ? .44 : .85)
     }
-    if (ring > 19 && ring < 33) {
-      const light = ring < 23 ? .45 : ring < 28.6 ? 1 : ring < 30.4 ? .07 : .77
-      return light * (.83 + noise*.22 + .16*cos(u*.3 - t*1.8))
+    for(let i=0;i<100;i++) {
+      oval(hash(i)*56-28,hash(i+101)*8-8,.22+hash(i+250)*.45,.23)
+      fill('#fff')
     }
-    return d < r ? 0 : sky(x,y,t,noise)
+    g.restore()
+    oval(-19,.2,1.65,1.38); fill('#eee')
+    oval(-19,.2,1.23,1.12); fill('#000')
+    g.translate(-10,3)
+    g.rotate(.22*beat)
+    g.beginPath()
+    g.moveTo(-2,1)
+    g.bezierCurveTo(0,5,9,13,16,12)
+    g.bezierCurveTo(12,10,8,-1,2,-1)
+    fill('#888')
+    line('#eee',.65)
+    g.restore()
   }
-
-  function alpine(x, y, t, noise) {
-    const moon = hypot(x+13, y+10)
-    if (moon < 6.4) return .95 + noise*.07
-    const ridge = 4 + sin(x*.28)*2 - max(0, 12-abs(x-12)*.74, 10-abs(x+31)*.8, 9-abs(x-31)*.63) + sin(x*1.7)
-    const near = 13 - abs(x+6)*.25 + 1.4*sin(x*.4) + .8*cos(x*1.3)
-    if (y < ridge && y < near) return sky(x,y,t,noise) + exp(-.42*(moon-6))*.2
-    if (y >= 14 && abs(x+10) < 32-(y-14)*1.4) {
-      return (.18 + exp(-abs(x+13)*.12)) * clamp(.2 + .7*sin(x*.32+y*15+t*1.8)+noise*.42)
+  function ocean(t) {
+    const width = cols*scaleX, height = rows*scaleY
+    g.setTransform(2/scaleX,0,0,2/scaleY,cols,rows)
+    g.fillStyle = '#000'
+    g.fillRect(-width,-height,width*2,height*2)
+    // Ribbon kelp rooted along the edges.
+    for(let i=0;i<width*.65;i++) {
+      const x = (hash(i+17)-.5)*width
+      const length = height*(.09+.23*(x*2/width)**2)*(.42+.58*hash(i+9))
+      g.save()
+      g.translate(x,height*.51)
+      g.beginPath()
+      for(let j=0;j<=32;j++) {
+        const u = 1-abs(j/16-1)
+        const sway = u*(3*sin(t*.72+i+u*4)+2*cos(t*.55+u*3))
+        g.lineTo(sway+(j<16?1:-1)*sin(u*3.14)*.85,-u*length)
+      }
+      fill('rgb('+round(44+hash(i+75)*95)+' 0 0)')
+      g.restore()
     }
-    if (y >= near) return y-near < 1 ? .35 : noise*.04
-    const snow = max(0, 1 - (y-ridge)*.11)
-    return (.16 + .84*clamp(sin(x*1.4-y*1.2) + noise*.8)) * snow
-  }
-
-  function cat(x, y, t, noise) {
-    let u = abs(x)
-    const blink = t%4.5 > 4.23
-    if (u > 25) return sky(x,y,t,noise)
-    const head = (u/20)**2 + ((y-2)/15)**2 < 1 || (u > 5 && u < 18 && y >= -18+abs(u-16)*.95 && y < 0)
-    const eye = (u-9)**2 + y*y
-    u = round(u)
-    y = round(y)
-    const mouth = (u < 4 && y === 5+min(u,2)) || (u === 4 && y===6)
-    const whiskers = u > 14 && u < 24 && (y === 4 || y === 7+round((u-16)*.22))
-    if (whiskers) return head ? 0 : .9
-    if (!head) return sky(x,y,t,noise)
-    if (u < 2 && y===4 || mouth || (blink ? abs(u-9)<4 && y===1 : eye < 14)) {
-      return !blink && u===8 && y===-1 ? 1 : 0
+    for(let i=0;i<65;i++) {
+      const y = height*(.5-((hash(i+33)+t*(.012+.019*hash(i)))%1))
+      oval(width*(hash(i+81)-.5)+1.2*sin(t+i),y,.46,.46)
+      line('#888',.4)
     }
-    if (y < -7 && u>5 && u<14 && y<-7-abs(u-10)*.9) return .52
-    return .82 + noise*.15 + .08*sin(x*.2+t)
-  }
-
-  function wave(x, y, t) {
-    let light = 0
-    for (let i=0; i<9; i++) {
-      const h = 11*sin(.094*x + t + i*.24) + 6*cos(.16*x - t*.65 + i*.13)
-      light = max(light, (1 - abs(y-h)*.81) * (1 - .097*i))
+    for(let i=0;i<21;i++) {
+      const x = (width+16)*((hash(i+16)+t*.031)%1-.5)
+      const y = (i%3 ? -1 : 1)*height*(.24+.16*hash(i+55))+sin(t+i)
+      g.save()
+      g.translate(x,y)
+      const size = .46+.68*hash(i+6)
+      g.scale(size,size)
+      oval(0,0,2.7,.95)
+      fill('#bbb')
+      const end = -4.1+.6*sin(t*5+i)
+      g.beginPath()
+      g.moveTo(-1.6,0); g.lineTo(end,-1.3); g.lineTo(end,1.3)
+      fill('#aaa')
+      g.restore()
     }
-    return light
+    whale(t,max(1,(width-69)*.32))
+    return g.getImageData(0,0,sea.width,sea.height).data
   }
-
-  const scenes = [['星环', orbit], ['月下山谷', alpine], ['眨眼小猫', cat], ['波形', wave]]
-  const SCENE_HOLD = 6.2, SCENE_FADE = 3.2
-  let scene = 0, outgoing = -1, fade = 1, nextSwitch = SCENE_HOLD
   let elapsed = 0, last = 0, frame, visible = false
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   let running = !reduced.matches
@@ -112,12 +140,13 @@
     const response = dt ? 1 - exp(-dt / .085) : 1
     if (!cells.length) return
     ctx.clearRect(0, 0, canvas.width, canvas.height)
-    const render = scenes[scene][1], previous = outgoing >= 0 ? scenes[outgoing][1] : null
-    const mix = outgoing >= 0 ? clamp(fade / SCENE_FADE) : 1, eased = mix ** 3 * (10 + mix * (6 * mix - 15))
+    const field = ocean(elapsed)
     const age = elapsed - cursor.time, burstAge = elapsed - impulse.time
     cells.forEach(({x, y, left, top, noise}, i) => {
-      let value = clamp(render(x, y, elapsed, noise))
-      if (previous) value = clamp(previous(x, y, elapsed, noise)) * (1 - eased) + value * eased
+      const p = 4*(floor(i/cols)*2*sea.width + (i%cols)*2)
+      const q = p + 4*sea.width
+      let value = (field[p]+field[p+4]+field[q]+field[q+4]) / 1020
+      value *= .88 + noise*.23
       if (age < 1.2) {
         const distance = hypot(x-cursor.x,y-cursor.y)
         value += max(0, 1-abs(distance-9*age)*.4) * (.65-.54*age)
@@ -144,14 +173,16 @@
   function rebuild() {
     const rect = stage.getBoundingClientRect()
     if (rect.width < 1 || rect.height < 1) return
-    const scenePitch = min(16, rect.width / 72, rect.height / 48)
+    const scenePitch = min(24, rect.width / 72, rect.height / 48)
     const dpr = min(2, devicePixelRatio || 1)
-    w = round(max(5, scenePitch * .62) * dpr)
+    w = round(max(5, min(10, scenePitch * .55)) * dpr)
     h = round(w * 1.38)
     scaleX = w / dpr / scenePitch
     scaleY = h / dpr / scenePitch
     cols = ceil(rect.width * dpr / w)
     rows = ceil(rect.height * dpr / h)
+    sea.width = cols*2
+    sea.height = rows*2
     canvas.width = cols * w
     canvas.height = rows * h
     canvas.style.width = canvas.width / dpr + 'px'
@@ -171,14 +202,6 @@
       const dt = min(.1, (now-last)/1000)
       elapsed += dt
       last = now
-      if (outgoing < 0 && elapsed >= nextSwitch) {
-        outgoing = scene
-        scene = (scene + 1) % scenes.length
-        fade = 0
-        nextSwitch = elapsed + SCENE_HOLD
-        canvas.setAttribute('aria-label', `ASCII 字符动画：${scenes[scene][0]}`)
-      }
-      if (outgoing >= 0 && (fade += dt) >= SCENE_FADE) { outgoing = -1; fade = 1 }
       draw(dt)
     }
     frame = requestAnimationFrame(tick)
@@ -194,7 +217,7 @@
     cursor.y = (event.offsetY / canvas.clientHeight - .5) * rows * scaleY
     cursor.time = elapsed
   })
-  // A press launches a brighter ring through the lamps, on touch screens too.
+  // A press launches a brighter ring through the water, on touch screens too.
   canvas.addEventListener('pointerdown', event => {
     if (!running) return
     const rect = canvas.getBoundingClientRect()
@@ -207,7 +230,7 @@
   })
   reduced.onchange = () => {
     running = !reduced.matches
-    if (!running) { outgoing = -1; fade = 1; nextSwitch = elapsed + SCENE_HOLD; draw() }
+    if (!running) draw()
     sync()
   }
   document.addEventListener('visibilitychange', sync)
