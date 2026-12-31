@@ -8,7 +8,7 @@
   const hash = n => { const s = sin(n * 12.9898 + 78.233) * 43758.545; return s - floor(s) }
   const root = document.documentElement
   const stage = canvas.parentElement
-  const ramp = '.,:;~-+=ox*%#@'
+  const bearings = 32, stamp = 32
   const atlas = document.createElement('canvas')
   let cols, rows, scaleX, scaleY, w, h, levels, cells = []
   const day = ['#b59a39','#657458','#455b48','#302f1f','#1e3520','#617333','#152414','#899f39','#967f33','#c5d35b','#e4e999','#435c26']
@@ -25,10 +25,9 @@
       strokes.dataset.tint=String(round(night*10))
       tintStrokes()
     }
-    atlas.width = w * ramp.length
-    atlas.height = h*day.length
+    atlas.width = stamp*bearings
+    atlas.height = stamp*day.length
     const ink = atlas.getContext('2d')
-    ink.font = 'bold ' + floor(min(w * 1.58, h * .96)) + 'px Consolas, monospace'
     ink.textAlign = 'center'
     ink.textBaseline = 'middle'
     // Keep silhouettes dark against the fading sky until dusk.
@@ -36,11 +35,20 @@
       const blend = row === 0 ? Math.sqrt(night) : night**2.6
       const rgb = [1,3,5].map(i=>round(parseInt(color.slice(i,i+2),16)*(1-blend)+parseInt(evening[row].slice(i,i+2),16)*blend))
       ink.fillStyle = 'rgb('+rgb.join(',')+')'
-      for(let i=0;i<ramp.length;i++){
-        ink.globalAlpha = (row>=6 && row!==8 ? .32+.39*i/ramp.length : .11+.26*i/ramp.length)*(1-.85*night)
-        ink.fillRect(i*w,row*h,w,h)
-        ink.globalAlpha = 1
-        ink.fillText(ramp[i],(i+.5)*w,(row+.52)*h)
+      for(let i=0;i<bearings;i++){
+        const angle=i*Math.PI*2/bearings
+        ink.setTransform(cos(angle),sin(angle),-sin(angle),cos(angle),(i+.5)*stamp,(row+.5)*stamp)
+        ink.font='bold 19px Consolas, monospace'
+        if(row===4 || row===5 || row===7){
+          // Three needles spreading from a common twig.
+          ink.fillText('|',0,-2)
+          ink.rotate(-.46); ink.fillText('i',-3,0)
+          ink.rotate(.92); ink.fillText('!',3,0)
+        } else {
+          ink.fillText(row===0?'=':row===2?'-':row===1?'~':row===8?'*':'|',0,0)
+          if(row===3) ink.fillText('|',6,2)
+          if(row===2 || row===0) ink.fillText('-',4,5)
+        }
       }
     })
   }
@@ -80,7 +88,7 @@
     pen.font='bold 9px Consolas, monospace'
     pen.textAlign='center'
     pen.textBaseline='middle'
-    const colors = [[23,38,23],[48,68,30],[103,126,48],[174,192,77],[236,236,153]]
+    const colors = [[39,55,29],[65,83,37],[105,126,54],[154,171,78],[204,210,126]]
     for(let i=0;i<tones;i++) for(let a=0;a<angles;a++){
       const bend=(a-13)*.08
       let x=(a+.5)*tile, y=(i+1)*tile-2
@@ -101,15 +109,23 @@
   }
   function seedGrass(){
     const W=cols*scaleX, H=rows*scaleY
-    const count=ceil(min(2800,canvas.clientWidth*1.7))
+    const count=ceil(min(3900,canvas.clientWidth*2.38))
     blades=Array.from({length:count},(_,i)=>{
       const depth=hash(i+256), x=(hash(i+920)-.5)*(W+7)
       const y=ground(x,H)+depth*H*.145+hash(i+32)*.8
-      const length=(1.65+hash(i+100)*3.6)*(1+depth*.37)
-      return {x,y,length,depth,lean:hash(i+33)-.5,style:i%4,flower:i%13===0 && depth<.43}
+      const length=(2.15+hash(i+100)*3.5)*(1+depth*.37)
+      return {x,y,length,depth,lean:hash(i+33)-.5,style:i%4,flower:i%19===0 && depth<.43}
     }).sort((a,b)=>a.y-b.y)
   }
   const ground=(x,H)=>H*.355+1.25*sin(x*.1)+.4*cos(x*.52)
+  // Smooth value noise shared by neighbouring plants. The lattice moves with the air.
+  const lattice=Float32Array.from({length:4096},(_,i)=>hash(i+556)*2-1)
+  function air(x,y){
+    const i=floor(x), j=floor(y), u=x-i, v=y-j
+    const a=u*u*(3-2*u), b=v*v*(3-2*v), p=(i+j*137)&4095
+    return (1-b)*((1-a)*lattice[p]+a*lattice[(p+1)&4095])+
+      b*((1-a)*lattice[(p+137)&4095]+a*lattice[(p+138)&4095])
+  }
   function meadow(t){
     const W=cols*scaleX,H=rows*scaleY, unit=w/scaleX
     ctx.save()
@@ -125,12 +141,14 @@
     const flowers=[]
     for(const {x,y,length,depth,lean,style,flower} of blades){
       // A moving front crosses the slope. The finer eddies break up its edge.
-      const phase=x*.265+y*.5-2.25*t+1.24*sin(.14*x-.62*t)+.55*sin(.63*y+.4*t)
-      const crest=(.5+.5*cos(phase))**3
-      const breeze=.16*sin(phase*.62)+.11*sin(2.3*t+x*.86+y*.38)
+      const drift=x-6*t+2*sin(.57*t+y*.23)
+      const eddy=air(drift*.072,y*.19+.21*t)
+      const front=air(drift*.12+eddy*.93,y*.29+.045*x-.14*t)
+      const crest=clamp(.45+.67*front+.39*eddy)
+      const breeze=.26*eddy+.21*air(.29*x-1.36*t,.53*y+.23*t)+.09*sin(t*2.1+x*.63+lean*4)
       const push=gust(x,y-length*.56,.22*(1-depth),t)
-      const bend=.19+lean*.57+breeze+crest*.92+push*1.35
-      const sun=.45+.2*sin(.18*x+.49*y-.49*t+sin(.27*x))+.26*crest+.09*cos(phase*2)+.16*lean
+      const bend=.04+lean*.65+breeze+crest*.89+push*1.35
+      const sun=.51+.17*air(x*.08-.24*t,y*.22+eddy)+.17*crest+.11*front+.18*lean
       const orientation = min(angles-1,max(0,round((bend+lean*.2)/.08)+13))
       const light = clamp(sun-.16+.15*sin(bend)-.13*depth)
       const span = length*unit*1.5
@@ -164,8 +182,8 @@
     while (gusts.length && t-gusts[0].time > 2.6) gusts.shift()
 
     const wind = x => sin(.95*t+x*.12)+.42*sin(1.7*t+x*.25)
-    // Red encodes light, blue labels the material for the glyph palette.
-    const grey = (n,id=2) => 'rgb('+round(n)+ ' '+((id===6||id===7)?255:0)+' '+id*28+')'
+    // Red: brightness, green: growth angle, blue: material.
+    const grey = (n,id=2,angle=0) => 'rgb('+round(n)+' '+round(127+angle*36)+' '+id*28+')'
     // Moon and thin banks of drifting mist
     const sunX = W*.36, sunY = -H*.295
     oval(sunX,sunY,6,6)
@@ -183,8 +201,8 @@
     }
     for(let k=0;k<2;k++){
       const shade = g.createLinearGradient(0,H*(.014+k*.063)-4,0,H*(.014+k*.063)+7)
-      shade.addColorStop(0,grey(k?116:86))
-      shade.addColorStop(1,grey(0))
+      shade.addColorStop(0,grey(k?139:108,2,k))
+      shade.addColorStop(1,grey(0,2,k))
       g.beginPath()
       g.moveTo(-W/2,H)
       for(let x=-W/2;x<W/2+1;x+=.45)g.lineTo(x,ridge(x,k))
@@ -199,7 +217,7 @@
       g.moveTo(x-h*.16,y)
       g.lineTo(x+wind(x)*.24,y-h)
       g.lineTo(x+h*.16,y)
-      fill(grey(41+54*hash(i+81)))
+      fill(grey(41+54*hash(i+81),6))
     }
     const size = min(1.22,H/51,W/76)
     const base = -W/2+max(W*.065,6*size), rootY = ground(base,H)+1
@@ -224,16 +242,19 @@
       g.beginPath()
       g.moveTo(x,y)
       g.quadraticCurveTo((a+x)/2,y+1,a,b)
-      line(grey(201,3),1.1)
+      line(grey(201,3,Math.atan2(a-x,y-b)),1.1)
       for(let n=0;n<42;n++){
         const id = j*53+n, u = hash(id)*2-1
         const flutter = gust(base+(a+r*u)*size,rootY+b*size,.5)
         const px = a+r*u+flutter*(1.25+sin(n+t*7)*.65), py = b+2*u*u-3*hash(id+434)+.3*wind(px)
         if(n%6===0){
-          g.beginPath(); g.moveTo(a,b+1); g.lineTo(px,py); line(grey(148,3),.55)
+          g.beginPath(); g.moveTo(a,b+1); g.lineTo(px,py); line(grey(148,3,Math.atan2(px-a,b+1-py)),.55)
         }
-        oval(px,py,1.1+hash(id+591)*1.65,.55+hash(id+761)*.84)
-        fill(grey(108+hash(id+249)*145,hash(id+91)>.64?5:4))
+        const breath=air((px+base)*.19-t*.73,py*.32+t*.13)
+        const angle=1.24*u+.44*(hash(id+911)-.5)+.53*breath+.64*flutter+.073*sway
+        const glint=clamp(.38+.29*sin(angle+.25)+.32*breath+.25*hash(id+249))
+        oval(px+.35*sin(angle),py-.35*cos(angle),1.1+hash(id+591)*1.65,.55+hash(id+761)*.84)
+        fill(grey(124+glint*123,glint>.79?7:glint>.52?5:4,angle))
       }
     })
     g.restore()
@@ -302,18 +323,35 @@
       }
       const level = levels[i] += (clamp(value) - levels[i]) * response
       if (level < .015) return
-      const material = min(8,round((field[p+2]+field[p+6]+field[q+2]+field[q+6])/112))
-      const srcY = h*material
-      const density = level * (ramp.length - 1)
-      const index = floor(density)
-      const mix = density - index
-      const alpha = Math.sqrt(level)
-      ctx.globalAlpha = alpha * (1 - mix)
-      ctx.drawImage(atlas, index * w, srcY, w, h, left, top, w, h)
-      if (mix > 0) {
-        ctx.globalAlpha = alpha * mix
-        ctx.drawImage(atlas, (index + 1) * w, srcY, w, h, left, top, w, h)
+      // Read the strongest subsample to avoid blending unrelated orientations at edges.
+      let sample=p
+      if(field[p+4]>field[sample]) sample=p+4
+      if(field[q]>field[sample]) sample=q
+      if(field[q+4]>field[sample]) sample=q+4
+      const material=min(8,round(field[sample+2]/28))
+      let angle=(field[sample+1]-127)/36
+      let span=h*1.58, ox=0, oy=0
+      if(material===0){
+        angle=Math.atan2(y+rows*scaleY*.295,x-cols*scaleX*.36)+Math.PI/2
+      } else if(material===2){
+        const k=round(angle)
+        angle=Math.atan(.335*cos(x*.093+2*k)+.44*cos(x*.22+k)+.37*cos(x*.63+2*k)+.15*sin(y*.9))
+        span=h*(1.55+.4*noise)
+        oy=h*(noise-.5)*.54
+      } else if(material===3 && abs(angle)<.04) angle=.27*sin(y*.54)
+      else if(material===1 || material===6) angle=0
+      else if(material===4 || material===5 || material===7){
+        const rustle=air(x*.34-elapsed*.86,y*.57+.31*elapsed)
+        angle+=(noise-.5)*.72+.26*rustle
+        ox=w*((noise-.5)*.93+.32*rustle)
+        oy=h*((hash(i+75)-.5)*.75-.16*rustle)
+        span=h*(1.65+.48*noise)
       }
+      if(material===3) {ox=w*(noise-.5)*.42; oy=h*(hash(i+3)-.5)*.53}
+      const index=round(angle*bearings/(2*Math.PI)) & (bearings-1)
+      ctx.globalAlpha=Math.sqrt(level)
+      ctx.drawImage(atlas,index*stamp,material*stamp,stamp,stamp,
+        left+ox+(w-span)*.5,top+oy+(h-span)*.5,span,span)
     })
     ctx.globalAlpha = 1
     meadow(elapsed)
