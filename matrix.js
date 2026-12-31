@@ -124,15 +124,29 @@
     pen.fillStyle='#fff'
     pen.fillText('.',288,32)
     pen.fillText('+',352,32)
-    const halo=pen.createRadialGradient(416,32,0,416,32,31)
-    halo.addColorStop(0,'#fff')
-    halo.addColorStop(.22,'#ffffff99')
-    halo.addColorStop(1,'#ffffff00')
-    pen.fillStyle=halo
-    pen.fillRect(384,0,64,64)
-    pen.fillStyle='white'
-    pen.font='bold 24px monospace'
-    pen.fillText('*',416,32)
+    // Bake four wing positions into the spare tiles beside the stars.
+    for(let i=0;i<4;i++){
+      pen.save()
+      pen.translate(i*64+32,32)
+      const halo=pen.createRadialGradient(0,5,0,0,5,26)
+      halo.addColorStop(0,'#ffffffbb')
+      halo.addColorStop(.38,'#ffffff45')
+      halo.addColorStop(1,'#ffffff00')
+      pen.fillStyle=halo
+      pen.fillRect(-30,-26,60,58)
+      pen.fillStyle='#fff'
+      pen.font='bold 21px monospace'
+      pen.fillText('o',0,6)
+      pen.fillText(':',0,-6)
+      pen.globalAlpha=.74
+      for(const side of [-1,1]){
+        pen.save()
+        pen.rotate(side*(.38+i*.29))
+        pen.fillText('i',0,-12)
+        pen.restore()
+      }
+      pen.restore()
+    }
     const shade=pen.createLinearGradient(0,0,0,64)
     shade.addColorStop(0,'rgba(28,43,22,0)')
     shade.addColorStop(.55,'rgba(28,43,22,.84)')
@@ -159,7 +173,7 @@
   const atlas = document.createElement('canvas')
   let cols, rows, scaleX, scaleY, w, h, levels, cells = []
   const day = ['#c28b32','#657458','#677969','#271e15','#0c221a','#274529','#152414','#526e2e','#967f33','#53412a','#8a734b','#392b20']
-  const evening = ['#f2f2f2','#adadad','#787878','#aeaeae','#989898','#cdcdcd','#979797','#c7c7c7','#ddd','#969696','#d7d7d7','#828282'].map(c=>c.length===4?c+c.slice(1):c)
+  const evening = ['#f2f2f2','#adadad','#787878','#565656','#424242','#6e6e6e','#979797','#858585','#ddd','#606060','#838383','#494949'].map(c=>c.length===4?c+c.slice(1):c)
   let night = 0, tint = -1
   function updateSky() {
     night = Number(root.style.getPropertyValue('--night')) || 0
@@ -385,6 +399,29 @@
       }
     }
   }
+  // Branch anchors remain fixed. Tips and needle clusters have separate spring speeds.
+  const springs=Array.from({length:7*43},(_,i)=>({
+    x:0,y:0,vx:0,vy:0,tx:0,ty:0,wx:0,wy:0,touched:-1,branch:i%43===0
+  }))
+  function moveCanopy(dt){
+    const steps=max(1,ceil(dt*90)), h=dt/steps
+    for(const s of springs){
+      if(elapsed-s.touched>.085 && (!drag || hypot(s.wx-drag.x,s.wy-drag.y)>(s.branch?10:5))){
+        s.tx=0; s.ty=0
+      }
+      if(!s.tx && !s.ty && abs(s.vx)+abs(s.vy)+abs(s.x)+abs(s.y)<.001){
+        s.x=s.y=s.vx=s.vy=0
+        continue
+      }
+      const speed=s.branch?11:18
+      for(let j=0;j<steps;j++){
+        s.vx+=((s.tx-s.x)*speed-1.24*s.vx)*speed*h
+        s.vy+=((s.ty-s.y)*speed-1.24*s.vy)*speed*h
+        s.x+=s.vx*h
+        s.y+=s.vy*h
+      }
+    }
+  }
   function landscape(t) {
     const W = cols*scaleX, H = rows*scaleY
     g.setTransform(2/scaleX,0,0,2/scaleY,cols,rows)
@@ -440,22 +477,29 @@
     const boughs = [[2,-12,-14,-15,8],[3,-15,16,-12,8],[6,-20,21,-19,8],[5,-19,-7,-22,9],[5,-24,14,-25,7],[6,-26,1,-27,6],[7,-28,9,-31,7]]
     boughs.forEach(([x,y,a,b,r],j)=>{
       const push = gust(base+a*size,rootY+b*size,.5)
+      const tip=springs[j*43]
+      tip.wx=base+a*size
+      tip.wy=rootY+b*size
       const sway = wind(a+j)*.65 + push*2.4
-      a += sway
-      b += sway*.23 - abs(push)*1.3
+      a += sway+tip.x
+      b += sway*.23 - abs(push)*1.3+tip.y
       g.beginPath()
       g.moveTo(x,y)
-      g.quadraticCurveTo((a+x)/2,y+1,a,b)
+      g.quadraticCurveTo((a+x-tip.x*.5)/2,y+1+tip.y*.28,a,b)
       line(grey(201,3,Math.atan2(a-x,y-b)),1.1)
       for(let n=0;n<42;n++){
         const id = j*53+n, u = hash(id)*2-1
         const flutter = gust(base+(a+r*u)*size,rootY+b*size,.5)
-        const px = a+r*u+flutter*(1.25+sin(n+t*7)*.65), py = b+2*u*u-3*hash(id+434)+.3*wind(px)
+        const twig=springs[j*43+n+1]
+        twig.wx=tip.wx+r*u*size
+        twig.wy=tip.wy+(2*u*u-3*hash(id+434))*size
+        const px = a+r*u+flutter*(1.25+sin(n+t*7)*.65)+twig.x
+        const py = b+2*u*u-3*hash(id+434)+.3*wind(px)+twig.y
         if(n%6===0){
           g.beginPath(); g.moveTo(a,b+1); g.lineTo(px,py); line(grey(148,3,Math.atan2(px-a,b+1-py)),.55)
         }
         const breath=air((px+base)*.19-t*.73,py*.32+t*.13)
-        const angle=1.24*u+.44*(hash(id+911)-.5)+.53*breath+.64*flutter+.073*sway
+        const angle=1.24*u+.44*(hash(id+911)-.5)+.53*breath+.64*flutter+.073*sway+.36*twig.x+.17*u*twig.y+.12*tip.x
         const glint=clamp(.38+.29*sin(angle+.25)+.32*breath+.25*hash(id+249))
         oval(px+.35*sin(angle),py-.35*cos(angle),1.1+hash(id+591)*1.65,.55+hash(id+761)*.84)
         fill(grey(124+glint*123,glint>.79?7:glint>.52?5:4,angle))
@@ -488,7 +532,10 @@
         const u=(hash(i+901)+t*(.048+.032*hash(i)))%1
         const x=W*(hash(i+321)-.5)+2*sin(.9*t+i)+sin(t*1.57+i)
         const y=H*(.38-u*(.24+.25*hash(i+76)))+.7*cos(t+i)
-        batch.add(extras,384,0,64,64,(x+W/2-1.55)*unit,(y+H/2-1.55)*unit,3.1*unit,3.1*unit,night*sin(Math.PI*u)*(.66+.34*sin(t*3+i)))
+        const wing=round(1.5+1.5*sin(17*t+i))
+        const span=max(12,unit*(1.38+hash(i)*.51))
+        batch.add(extras,wing*64,0,64,64,(x+W/2)*unit-span/2,(y+H/2)*unit-span/2,
+          span,span,night*sin(Math.PI*u)*(.72+.28*sin(t*3+i)))
       }
     }
 
@@ -500,6 +547,7 @@
     batch.start()
     updateSky()
     valleyMist(elapsed)
+    moveCanopy(dt)
     const field = landscape(elapsed)
     const age = elapsed - cursor.time
     cells.forEach(({x, y, left, top, noise, jitter, p, slope0, slope1}, i) => {
@@ -625,9 +673,22 @@
   }
   // Sweep the entire segment so fast mouse movements do not skip tufts.
   let drag=null
-  function brushGrass(x,y){
+  function brushPlants(x,y){
     const dx=x-drag.x, dy=y-drag.y, len=dx*dx+dy*dy
     if(len<.015) return
+    for(const s of springs){
+      const bx=s.wx-drag.x, by=s.wy-drag.y
+      const u=clamp((bx*dx+by*dy)/len)
+      const radius=s.branch?10:5
+      const falloff=clamp(1-((bx-u*dx)**2+(by-u*dy)**2)/(radius*radius))
+      if(!falloff) continue
+      s.touched=elapsed
+      const weight=falloff*falloff/treeScale
+      const limit=s.branch?1.45:1.8
+      const k=s.branch ? .46 : .92
+      s.tx=max(-limit,min(limit,s.tx+dx*weight*k))
+      s.ty=max(-limit,min(limit,s.ty+dy*weight*k))
+    }
     const force=Math.tanh(dx*1.7+abs(dy)*.6)
     for(const blade of blades){
       const bx=blade.x-drag.x, by=blade.y-blade.length*.65-drag.y
@@ -650,7 +711,7 @@
     cursor.x = (event.offsetX / canvas.clientWidth - .5) * cols * scaleX
     cursor.y = (event.offsetY / canvas.clientHeight - .5) * rows * scaleY
     if(drag?.id===event.pointerId && (event.buttons & 1)){
-      brushGrass(cursor.x,cursor.y)
+      brushPlants(cursor.x,cursor.y)
       cursor.time=-10
       return
     }
@@ -674,7 +735,7 @@
   })
   reduced.onchange = () => {
     running = !reduced.matches
-    if (!running) { gusts.length = 0; cursor.time = -10; draw() }
+    if (!running) { drag=null; for(const s of springs) s.x=s.y=s.vx=s.vy=s.tx=s.ty=0; gusts.length = 0; cursor.time = -10; draw() }
     sync()
   }
   document.addEventListener('visibilitychange', sync)
