@@ -1,35 +1,24 @@
-// A frameless, fixed-resolution light field: scenes provide intensity, not RGB.
+// A full-bleed adaptive light field. The solid atmosphere sits behind the canvas;
+// this layer only draws lamps, so the matrix can extend right to the viewport edges.
 (() => {
   const canvas = document.querySelector('.display canvas')
   const ctx = canvas.getContext('2d')
   if (!ctx) return
-  const {sin, cos, sqrt, abs, hypot, max, min, exp, floor, round} = Math
+  const {sin, cos, sqrt, abs, hypot, max, min, exp, floor, round, ceil} = Math
   const clamp = n => min(1, max(0, n))
   const hash = n => { const s = sin(n * 12.9898 + 78.233) * 43758.545; return s - floor(s) }
-  const cols = 81, rows = 45, pitch = 12
-  canvas.width = cols * pitch
-  canvas.height = rows * pitch
-  const grid = document.createElement('canvas')
-  grid.width = canvas.width
-  grid.height = canvas.height
-  const base = grid.getContext('2d')
-  const lamp = new Path2D()
-  lamp.roundRect(1.25, 1.25, 9.5, 9.5, 2.1)
-  const ember = new Path2D()
-  ember.roundRect(4.45, 4.45, 3.1, 3.1, .95)
   const root = document.documentElement
+  const stage = canvas.parentElement
   const palettes = {
-    light: {lit: '#ff5415', ember: '#25272a', emberAlpha: [.12, .2], bloom: [255, 104, 54], halo: [.54, .36]},
+    light: {lit: '#ff5415', ember: '#25272a', emberAlpha: [.1, .17], bloom: [255, 104, 54], halo: [.5, .34]},
     dark: {lit: '#eeffff', ember: '#e8f5fa', emberAlpha: [.035, .075], bloom: [206, 236, 244], halo: [.41, .33]}
   }
   const getPalette = () => palettes[root.dataset.mode === 'dark' ? 'dark' : 'light']
   let palette = getPalette()
-  const cells = Array.from({length: cols * rows}, (_, i) => ({
-    x: i % cols - 40, y: floor(i / cols) - 22, noise: hash(i),
-    left: (i % cols) * pitch, top: floor(i / cols) * pitch
-  }))
-  // Bare dies float directly over the page instead of sitting behind dark glass.
+  let cols = 1, rows = 1, pitch = 12, cells = []
+  let lamp, ember, grid, base, bloom, glow, pixels
   function paintBase() {
+    if (!base) return
     base.clearRect(0, 0, grid.width, grid.height)
     base.fillStyle = palette.ember
     for (const {left, top, noise} of cells) {
@@ -98,7 +87,7 @@
     const mouth = (u < 4 && y === 5+min(u,2)) || (u === 4 && y===6)
     const whiskers = u > 14 && u < 24 && (y === 4 || y === 7+round((u-16)*.22))
     if (whiskers) return head ? 0 : .9
-    if (!head) return 0
+    if (!head) return sky(x,y,t,noise)
     if (u < 2 && y===4 || mouth || (blink ? abs(u-9)<4 && y===1 : eye < 14)) {
       return !blink && u===8 && y===-1 ? 1 : 0
     }
@@ -123,16 +112,12 @@
   let running = !reduced.matches
   const cursor = {x: 0, y: 0, time: -10}
   const impulse = {x: 0, y: 0, time: -10}
-  // One pixel per lamp produces the diffuse halo without blurring every LED.
-  const bloom = document.createElement('canvas')
-  bloom.width = cols
-  bloom.height = rows
-  const glow = bloom.getContext('2d')
-  const pixels = glow.createImageData(cols, rows)
   function paintBloom() {
+    if (!pixels) return
     for (let i = 0; i < cells.length; i++) pixels.data.set([...palette.bloom, 0], i * 4)
   }
   function draw() {
+    if (!cells.length) return
     ctx.globalCompositeOperation = 'source-over'
     ctx.globalAlpha = 1
     ctx.filter = 'none'
@@ -173,6 +158,43 @@
     ctx.globalCompositeOperation = 'source-over'
     ctx.globalAlpha = 1
   }
+  // Build enough lamps to cover the live hero at every aspect ratio. Art coordinates stay
+  // centred and constant-sized while extra space becomes more star field around them.
+  function rebuild() {
+    const rect = stage.getBoundingClientRect()
+    if (rect.width < 1 || rect.height < 1) return
+    pitch = min(16, rect.width / 72, rect.height / 48)
+    cols = max(1, ceil(rect.width / pitch))
+    rows = max(1, ceil(rect.height / pitch))
+    const width = round(cols * pitch), height = round(rows * pitch)
+    const dx = width / cols, dy = height / rows, unit = min(dx, dy)
+    canvas.width = width
+    canvas.height = height
+    canvas.style.width = width + 'px'
+    canvas.style.height = height + 'px'
+    grid = document.createElement('canvas')
+    grid.width = width
+    grid.height = height
+    base = grid.getContext('2d')
+    lamp = new Path2D()
+    lamp.roundRect(dx * .104, dy * .104, dx * .792, dy * .792, unit * .175)
+    ember = new Path2D()
+    ember.roundRect(dx * .37, dy * .37, dx * .26, dy * .26, unit * .08)
+    cells = Array.from({length: cols * rows}, (_, i) => {
+      const col = i % cols, row = floor(i / cols)
+      return {x: col - (cols - 1) / 2, y: row - (rows - 1) / 2, noise: hash(i), left: col * dx, top: row * dy}
+    })
+    bloom = document.createElement('canvas')
+    bloom.width = cols
+    bloom.height = rows
+    glow = bloom.getContext('2d')
+    pixels = glow.createImageData(cols, rows)
+    cursor.time = -10
+    impulse.time = -10
+    paintBase()
+    paintBloom()
+    draw()
+  }
   function tick(now) {
     if (now - last >= 55) {
       const dt = min(.1, (now-last)/1000)
@@ -196,16 +218,16 @@
   }
   canvas.addEventListener('pointermove', event => {
     if (!running || event.pointerType === 'touch') return
-    cursor.x = (event.offsetX / canvas.clientWidth - .5)*cols
-    cursor.y = (event.offsetY / canvas.clientHeight - .5)*rows
+    cursor.x = (event.offsetX / canvas.clientWidth - .5) * (cols - 1)
+    cursor.y = (event.offsetY / canvas.clientHeight - .5) * (rows - 1)
     cursor.time = elapsed
   })
   // A press launches a brighter ring through the lamps, on touch screens too.
   canvas.addEventListener('pointerdown', event => {
     if (!running) return
     const rect = canvas.getBoundingClientRect()
-    impulse.x = ((event.clientX - rect.left) / rect.width - .5)*cols
-    impulse.y = ((event.clientY - rect.top) / rect.height - .5)*rows
+    impulse.x = ((event.clientX - rect.left) / rect.width - .5) * (cols - 1)
+    impulse.y = ((event.clientY - rect.top) / rect.height - .5) * (rows - 1)
     impulse.time = elapsed
     cursor.x = impulse.x
     cursor.y = impulse.y
@@ -226,8 +248,13 @@
     paintBloom()
     draw()
   }).observe(root, {attributes: true, attributeFilter: ['data-mode']})
-  paintBase()
-  paintBloom()
-  draw()
+  let resizeFrame
+  const scheduleRebuild = () => {
+    cancelAnimationFrame(resizeFrame)
+    resizeFrame = requestAnimationFrame(rebuild)
+  }
+  new ResizeObserver(scheduleRebuild).observe(stage)
+  addEventListener('resize', scheduleRebuild, {passive: true})
+  rebuild()
   sync()
 })()

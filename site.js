@@ -259,6 +259,8 @@
   addEventListener('resize', queueReadingState)
   addEventListener('load', queueReadingState, {once: true})
   if (toTop) toTop.onclick = () => window.scrollTo({top: 0, behavior: reducedMotion.matches ? 'auto' : 'smooth'})
+  const heroExplore = $('#hero-explore')
+  if (heroExplore) heroExplore.onclick = () => $('#posts')?.scrollIntoView({behavior: reducedMotion.matches ? 'auto' : 'smooth', block: 'start'})
   updateReadingState()
 
   // Reveal below-the-fold content as it enters, keeping above-the-fold content immediate.
