@@ -115,7 +115,7 @@
   canvas.addEventListener('webglcontextrestored',()=>{batch=renderer(canvas);rebuild()})
   const extras=document.createElement('canvas')
   function paintExtras(){
-    extras.width=8*64
+    extras.width=9*64
     extras.height=64
     const pen=extras.getContext('2d')
     pen.font='bold 56px monospace'
@@ -140,6 +140,12 @@
     shade.addColorStop(1,'rgba(23,33,20,.92)')
     pen.fillStyle=shade
     pen.fillRect(448,0,64,64)
+    const mist=pen.createRadialGradient(544,32,0,544,32,31)
+    mist.addColorStop(0,'#fffffa')
+    mist.addColorStop(.42,'#fffffa99')
+    mist.addColorStop(1,'#fffffa00')
+    pen.fillStyle=mist
+    pen.fillRect(512,0,64,64)
   }
   paintExtras()
 
@@ -152,8 +158,8 @@
   const bearings = 32, stamp = 32
   const atlas = document.createElement('canvas')
   let cols, rows, scaleX, scaleY, w, h, levels, cells = []
-  const day = ['#c28b32','#657458','#677969','#271e15','#0c221a','#274529','#152414','#526e2e','#967f33','#c5d35b','#e4e999','#435c26']
-  const evening = ['#f2f2f2','#adadad','#787878','#aeaeae','#989898','#cdcdcd','#979797','#c7c7c7','#ddd','#ccc','#eee','#aaa'].map(c=>c.length===4?c+c.slice(1):c)
+  const day = ['#c28b32','#657458','#677969','#271e15','#0c221a','#274529','#152414','#526e2e','#967f33','#53412a','#8a734b','#392b20']
+  const evening = ['#f2f2f2','#adadad','#787878','#aeaeae','#989898','#cdcdcd','#979797','#c7c7c7','#ddd','#969696','#d7d7d7','#828282'].map(c=>c.length===4?c+c.slice(1):c)
   let night = 0, tint = -1
   function updateSky() {
     night = Number(root.style.getPropertyValue('--night')) || 0
@@ -186,10 +192,16 @@
           ink.font='bold 16px Consolas, monospace'
           ink.fillText('=:',-1,-4)
           ink.fillText('+-',2,5)
-        } else if(row===3){
-          ink.font='bold 18px Consolas, monospace'
-          ink.fillText('||',0,-3)
-          ink.fillText('il',-1,5)
+        } else if(row===3 || row>=9){
+          ink.font='bold 17px Consolas, monospace'
+          const marks={3:['!', 'l', ':'],9:['i',';',','],10:[':',"'",'.'],11:['l','!', 'i']}[row]
+          ink.fillText(marks[0],-3,-3)
+          ink.rotate(row===11 ? -.26 : .21)
+          ink.fillText(marks[1],3,2)
+          ink.fillText(marks[2],-4,7)
+          ink.rotate(-.32)
+          ink.fillText(row===10?'i':'!',6,-4)
+          ink.fillText(row===9?':':'l',-7,1)
         } else if(row===4 || row===5 || row===7){
           // Three needles spreading from a common twig.
           ink.font='bold 16px Consolas, monospace'
@@ -332,6 +344,30 @@
       batch.add(extras,style*64,0,64,64,px-size/2,py-size/2,size,size,1-night)
     }
   }
+  // Sample the two bark contours in growth order, from the roots up.
+  const trunk=[]
+  function section(left,right){
+    const cubic=(a,b,c,d,t)=>a*(1-t)**3+3*b*t*(1-t)**2+3*c*t*t*(1-t)+d*t**3
+    for(let j=0;j<=100;j++){
+      const [l,r]=[left,right].map(curve=>[0,1].map(k=>cubic(curve[k],curve[k+2],curve[k+4],curve[k+6],j/100)))
+      trunk.push({x:(l[0]+r[0])/2,y:(l[1]+r[1])/2,r:max(.28,(r[0]-l[0])/2)})
+    }
+  }
+  section([-5,1,4,-3,-5,-10,3,-16],[8,1,6,-3,-1,-8,5,-15])
+  section([3,-16,9,-21,0,-23,9,-30],[5,-15,11,-21,4,-22,9,-30])
+  let treeX,treeY,treeScale
+  function valleyMist(t){
+    const W=cols*scaleX,H=rows*scaleY,unit=w/scaleX
+    for(let layer=0;layer<2;layer++){
+      for(let i=0;i<14;i++){
+        const x=((i/14*(W+48)+t*(layer ? .69 : 1.05)+layer*17)%(W+48))-24
+        const y=H*(.528+layer*.086)+1.45*sin(x*.15+t*.17)+.95*cos(i*3+t*.23)
+        const width=22+17*hash(i+17), height=3+4*hash(i+45)
+        const opacity=(.21+.13*sin(i*7+t*.31))*(1-.61*night)
+        batch.add(extras,513,1,62,62,(x-width/2)*unit,(y-height/2)*unit,width*unit,height*unit,opacity)
+      }
+    }
+  }
   function landscape(t) {
     const W = cols*scaleX, H = rows*scaleY
     g.setTransform(2/scaleX,0,0,2/scaleY,cols,rows)
@@ -382,6 +418,7 @@
     const size = min(1.22,H/51,W/76)
     const base = -W/2+max(W*.065,6*size), rootY = ground(base,H)+1
     g.save()
+    treeX=base; treeY=rootY; treeScale=size
     g.translate(base,rootY)
     g.scale(size,size)
     g.lineCap = 'round'
@@ -455,6 +492,7 @@
     if (!cells.length) return
     batch.start()
     updateSky()
+    valleyMist(elapsed)
     const field = landscape(elapsed)
     const age = elapsed - cursor.time
     cells.forEach(({x, y, left, top, noise, jitter, p, slope0, slope1}, i) => {
@@ -472,7 +510,7 @@
       if(field[p+4]>field[sample]) sample=p+4
       if(field[q]>field[sample]) sample=q
       if(field[q+4]>field[sample]) sample=q+4
-      const material=min(8,round(field[sample+2]/28))
+      let material=min(8,round(field[sample+2]/28))
       let angle=(field[sample+1]-127)/36
       let opacity=Math.sqrt(level)
       let span=h*1.58, ox=0, oy=0
@@ -484,8 +522,9 @@
       } else if(material===2){
         const k=round(angle)
         // Mist settles in the folds below each ridge, behind the pine.
-        const mist=y-rows*scaleY*(.014+.063*k)+1.15*sin(x*.18+elapsed*.15)+.55*cos(x*.42-elapsed*.21)
-        opacity*=(k ? .82 : .58)*(1-.68*exp(-.12*(mist-2.5)**2))
+        const mist=y-rows*scaleY*(.028+.086*k)-1.45*sin((x+cols*scaleX/2)*.15+elapsed*.17)
+        const veil=.72+.24*cos(x*.23-elapsed*.26+sin(x*.13))
+        opacity*=(k ? .91 : .73)*(1-veil*exp(-.19*mist*mist))
         angle=k ? slope1 : slope0
         span=h*(1.55+.4*noise)
         oy=h*(noise-.5)*.54
@@ -499,10 +538,29 @@
         span=h*(1.65+.48*noise)
       }
       if(material===3) {
-        span=h*(1.95+.23*noise)
-        ox=w*(noise-.5)*.37
-        oy=h*jitter*.46
-        opacity=min(1,opacity*1.2)
+        const tx=(x-treeX)/treeScale, ty=(y-treeY)/treeScale
+        let lo=0,hi=trunk.length-1
+        while(hi-lo>1){
+          const mid=(lo+hi)>>1
+          if(trunk[mid].y>ty) lo=mid
+          else hi=mid
+        }
+        const center=trunk[lo], side=(tx-center.x)/center.r
+        const onTrunk=abs(side)<1.15 && abs(angle)<.62
+        if(onTrunk){
+          const a=trunk[max(0,lo-4)],b=trunk[min(trunk.length-1,lo+4)]
+          angle=Math.atan2(b.x-a.x,a.y-b.y)
+        }
+        const across=onTrunk ? side*3.7 : tx*cos(angle)+ty*sin(angle)
+        const along=onTrunk ? ty : tx*sin(angle)-ty*cos(angle)
+        const grain=air(across*1.36+.45*sin(along*.83),along*.37)
+        const shade=clamp(.48+.33*grain+.29*(noise-.5)-(onTrunk ? .32*side : 0))
+        material=shade>.69?3:shade>.48?11:shade>.27?9:10
+        span=h*(1.57+.72*shade+.45*noise)
+        angle+=.38*grain+.48*jitter
+        ox=w*((noise-.5)*.85+.31*grain)
+        oy=h*(jitter*.96+.2*grain)
+        opacity*=.72+.28*clamp(shade*1.6+noise*.25)
       }
       if(material===6) opacity*=.62
       const index=round(angle*bearings/(2*Math.PI)) & (bearings-1)
